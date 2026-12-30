@@ -35,6 +35,11 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', noRawColour, noRawText] },
   },
   {
+    // Example words on the page of parts, which is never released.
+    files: ['apps/{mobile,web}/src/design/**/*.tsx'],
+    rules: { 'no-restricted-syntax': ['error', noRawColour] },
+  },
+  {
     // The check rules must run on the phone, offline.
     files: ['packages/shared/src/checks/**/*.ts'],
     ignores: ['**/*.test.ts'],

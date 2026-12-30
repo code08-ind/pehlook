@@ -34,6 +34,7 @@ export const color = {
     quiet: '#979799',
     time: '#939393',
   },
+  track: { peri: '#F6F7FF', pink: '#FFF6F9' },
   chart: { peri: '#C2C1FF', coral: '#FFB2B8', pink: '#FEB3CF' },
   status: { alert: '#F85757', dot: '#DC493A', live: '#2ABD1A' },
 } as const;
@@ -100,6 +101,9 @@ export const gradient = {
 } as const satisfies Record<string, Gradient>;
 export type GradientName = keyof typeof gradient;
 
+/** How strongly black or white shows over what is behind it. */
+export const frost = { cameraTop: 0.16, cameraControl: 0.33, chip: 0.6, bar: 0.4 } as const;
+
 export const font = { main: 'Urbanist', fallback: 'Poppins' } as const;
 
 /** [size, line height] */
@@ -139,6 +143,7 @@ export type TextStyleName = keyof (typeof type)['glass'];
 export const HINDI_LINE_HEIGHT = 1.2;
 
 export const space = {
+  tight: 4,
   button: 8,
   row: 12,
   margin: 16,
@@ -149,7 +154,7 @@ export const space = {
 
 export const radius = {
   lilac: { button: 999, card: 32, inner: 28, row: 999, chip: 999, tile: 999, sheet: 32 },
-  glass: { button: 20, card: 28, inner: 24, row: 28, chip: 14, tile: 16, bubble: 18 },
+  glass: { button: 20, card: 28, inner: 24, row: 28, chip: 14, tile: 16, bubble: 18, black: 14 },
   web: { button: 20, card: 24, inner: 20, chip: 14, frame: 32 },
 } as const;
 
@@ -158,8 +163,16 @@ export const size = {
   webButton: 60,
   row: 67,
   tile: 48,
+  small: 40,
+  selectedRow: 62,
   icon: 24,
   iconLine: 1.5,
 } as const;
 
-export const motion = { press: 120, screen: 220, pressScale: 0.97, disabledOpacity: 0.4 } as const;
+export const motion = {
+  press: 120,
+  screen: 220,
+  loading: 900,
+  pressScale: 0.97,
+  disabledOpacity: 0.4,
+} as const;

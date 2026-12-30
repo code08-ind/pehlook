@@ -305,7 +305,9 @@ React Native draws this as an SVG layer, because inner shadows differ between sy
 ### 8.3 Frosted surfaces
 
 - Glass rows and buttons are pale translucent white with a 1-unit `#FFFFFF` outline.
-- The Lilac bottom bar blurs what is behind it, with a thin white outline around each round button.
+- The Lilac bottom bar blurs what is behind it under 40% white, with a thin white outline around each round button.
+- Camera buttons blur the picture under black: 16% for the two on top, 33% for the controls below. Icons on them are white. Measured from R2.
+- Chips and bell tiles on gradient cards are 60% white. Measured from R5.
 - Older phones that can't blur smoothly use solid `glass.row` or `lilac.300`.
 - Cards inside the app have no drop shadow. The large shadows in the images belong to the presentation.
 
@@ -393,7 +395,7 @@ Each chart also has a table view for screen readers.
 ### 9.4 Icons and pictures
 
 - Icons are thin outlines: 24 in size, 1.5 thick, with rounded ends. The selected web item uses a solid icon.
-- Use one icon family for everything. It must match R2 and R4 side by side.
+- Use one icon family for everything: Hugeicons Free (MIT licence), copied into `packages/tokens/src/icons.ts`. It matches R2 and R4 side by side. Home (R1's rounded square with two lines), filter, wave, question mark and more dots are drawn to match.
 - Lilac rows use small 3D objects in their icon circles, as in R1.
 - Product cut-outs take the place of the 3D artwork. They sit at the right and run off the edge.
 - The lesson artwork, logo and portrait photos in the images are **not** reused. Pehlook has its own approved logo, a P whose bowl is an open eye, and still needs licensed photos.

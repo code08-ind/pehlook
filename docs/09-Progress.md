@@ -297,6 +297,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Decision |
 | --- | --- |
+| 30 Dec 2026 | Icons come from Hugeicons Free (MIT licence), because its thin rounded lines match R2 and R4. Only the ones in use are copied in, as the full package is 88 MB |
 | 30 Dec 2026 | Testing follows Sambhal: journeys are tested in Chrome while building, and three agents (code reviewer, manual QA, end-to-end tester) check every finished phase. The next phase waits until no Blocker or Major is open. The steps are in `CLAUDE.md` |
 | 30 Dec 2026 | Pehlook follows Sambhal's approach: its folder layout, Supabase for sign-in, database and functions, and Cloudflare for the website and files. AWS, NestJS and Terraform are dropped |
 | 29 Dec 2026 | Coding starts before the documents are signed off (P0-08). Changes to the name, logo or legal answers may mean some rework |
@@ -319,6 +320,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
+| 30 Dec 2026 | P1-06: built the Lilac and Glass parts for the app and the R4 parts for the website, with one icon family, every state in UI/UX section 9.5, and a page showing them all (`/design/lilac`, `/design/glass` and `/design/camera` in the app, `/design` on the website). Checked in Chrome and on the virtual Android phone, which showed that charts did not redraw when the range moved; fixed. **Left:** rebuild the reference screens and compare them by overlay (UI/UX section 16.1), the product owner's approval of black glass, button groups and chart lines, real product pictures, and the parts in UI/UX section 13 that need approval first (pop-up questions, before and after slider) |
 | 30 Dec 2026 | Ran the app on a virtual Android phone, where it reaches the local backend. Added journey tests in Chrome, a check on every commit, the three end-of-phase agents, and an Android script that builds only when something native changed |
 | 30 Dec 2026 | Moved the code to Sambhal's layout: Supabase functions replace the NestJS API, the website is exported as plain files for Cloudflare, and shared code is in `packages/shared` and `packages/tokens`. Created the private GitHub repository. Updated the architecture, API, database, backend and frontend documents |
 | 29 Dec 2026 | Started phase 1. Created the repository, a small API, the first design-system parts, a website and a phone app that both call the API, and automatic checks. TypeScript 5.9 and NestJS 11 are used because the lint and API-schema tools don't support newer versions yet |

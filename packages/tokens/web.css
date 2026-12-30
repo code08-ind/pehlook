@@ -32,6 +32,8 @@
   --glass-on-ink: #FFFFFF;
   --glass-quiet: #979799;
   --glass-time: #939393;
+  --track-peri: #F6F7FF;
+  --track-pink: #FFF6F9;
   --chart-peri: #C2C1FF;
   --chart-coral: #FFB2B8;
   --chart-pink: #FEB3CF;
@@ -57,6 +59,7 @@
   --radius-inner: 20px;
   --radius-chip: 14px;
   --radius-frame: 32px;
+  --space-tight: 4px;
   --space-button: 8px;
   --space-row: 12px;
   --space-margin: 16px;
@@ -67,8 +70,14 @@
   --size-web-button: 60px;
   --size-row: 67px;
   --size-tile: 48px;
+  --size-small: 40px;
+  --size-selected-row: 62px;
   --size-icon: 24px;
   --size-icon-line: 1.5px;
+  --frost-camera-top: 16%;
+  --frost-camera-control: 33%;
+  --frost-chip: 60%;
+  --frost-bar: 40%;
   --type-display: 500 46px/54px var(--font);
   --type-number: 500 40px/44px var(--font);
   --type-title: 500 28px/34px var(--font);

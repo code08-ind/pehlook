@@ -1,4 +1,4 @@
-import { color, gradient, radius, size, space, type, type Gradient } from './tokens';
+import { color, frost, gradient, radius, size, space, type, type Gradient } from './tokens';
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
@@ -20,6 +20,7 @@ export function tokensCss(): string {
   for (const [name, value] of Object.entries(radius.web)) addPixels(`radius-${name}`, value);
   for (const [name, value] of Object.entries(space)) addPixels(`space-${kebab(name)}`, value);
   for (const [name, value] of Object.entries(size)) addPixels(`size-${kebab(name)}`, value);
+  for (const [name, value] of Object.entries(frost)) add(`frost-${kebab(name)}`, `${value * 100}%`);
   for (const [name, [fontSize, line]] of Object.entries(type.web)) {
     add(`type-${name}`, `500 ${fontSize}px/${line}px var(--font)`);
   }

@@ -33,6 +33,8 @@ export interface ChartGeometry {
   line: string;
   /** Thin vertical lines below it, instead of a solid fill. */
   hatch: string;
+  /** Where each value sits, for the point, the callout and the month names. */
+  points: { x: number; y: number }[];
 }
 
 /** Scales values from zero to `max` into a chart of the given size. */
@@ -45,7 +47,7 @@ export function chartGeometry(
     gap = 6,
   }: { width: number; height: number; max?: number; gap?: number },
 ): ChartGeometry {
-  if (values.length < 2 || width <= 0 || height <= 0) return { line: '', hatch: '' };
+  if (values.length < 2 || width <= 0 || height <= 0) return { line: '', hatch: '', points: [] };
   const step = width / (values.length - 1);
   const y = (value: number) => height - (max > 0 ? Math.max(0, value) / max : 0) * (height - 2) - 1;
   const at = (index: number) => y(values[Math.min(index, values.length - 1)] ?? 0);
@@ -64,7 +66,24 @@ export function chartGeometry(
     const ease = t * t * (3 - 2 * t);
     hatch += `M${round(x)} ${round(at(index) + (at(index + 1) - at(index)) * ease)}V${height}`;
   }
-  return { line, hatch };
+  const points = values.map((value, index) => ({ x: round(index * step), y: round(y(value)) }));
+  return { line, hatch, points };
+}
+
+export type ChartRange = readonly [from: number, to: number];
+
+/** Moves one end of a selected range, or all of it, keeping it inside 0 to `last` and at least 1 long. */
+export function moveRange(
+  [from, to]: ChartRange,
+  part: 'from' | 'to' | 'all',
+  steps: number,
+  last: number,
+): ChartRange {
+  const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+  if (part === 'from') return [clamp(from + steps, 0, to - 1), to];
+  if (part === 'to') return [from, clamp(to + steps, from + 1, last)];
+  const moved = clamp(steps, -from, last - to);
+  return [from + moved, to + moved];
 }
 
 /** Finds t where the curve with control points 0, 0.5, 0.5, 1 reaches x. */

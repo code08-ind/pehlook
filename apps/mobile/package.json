@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "build": "expo export --platform all",
-    "build:e2e": "expo export --platform web --output-dir dist-web",
+    "build:e2e": "EXPO_PUBLIC_DESIGN=1 expo export --platform web --output-dir dist-web",
     "dev": "expo start --port 8081",
     "typecheck": "tsc -p . --noEmit",
     "android": "expo run:android"
@@ -19,6 +19,7 @@
     "@pehlook/tokens": "workspace:*",
     "@tanstack/react-query": "5.109.0",
     "expo": "58.1.5",
+    "expo-blur": "~58.0.7",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.18",

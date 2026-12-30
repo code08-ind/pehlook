@@ -14,6 +14,7 @@ body {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -36,6 +37,7 @@ p {
 
 .gallery {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 24px;
   min-height: 100dvh;
@@ -43,23 +45,45 @@ p {
   background: var(--grad-web);
 }
 
-.gallery section {
-  display: grid;
-  gap: 12px;
-  justify-items: start;
+.gallery-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
 }
 
-.gallery h2 {
-  font: var(--type-label);
+.gallery-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px var(--space-web-card);
+  align-items: flex-start;
+}
+
+.gallery-column {
+  display: grid;
+  flex: 1 1 300px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-web-card);
+  min-width: 0;
+}
+
+.gallery-main > :nth-child(2) {
+  flex: 2.4 1 min(100%, 560px);
+}
+
+.gallery-column > .ph-card:not(.ph-gradient-card) {
+  display: grid;
+  gap: 12px;
 }
 
 .gallery-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: var(--space-web-card);
-  width: 100%;
 }
 
-.gallery-chart {
-  width: min(100%, 640px);
+.gallery-cards > .ph-card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
 }

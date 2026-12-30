@@ -1,5 +1,14 @@
 :root {
   --font: 'Urbanist', 'Poppins', sans-serif;
+  --smooth: 1;
+}
+/* The same curve as smoothCornerPath in packages/tokens: it starts 1.28 times earlier than a circle
+   and passes through the same corner point. Other browsers use plain round corners. */
+@supports (corner-shape: superellipse(1.415)) {
+  :root {
+    --smooth: 1.28;
+    --smooth-corner: superellipse(1.415);
+  }
 }
 
 .ph-button,
@@ -9,8 +18,8 @@
   justify-content: center;
   min-height: var(--size-button);
   border: 1px solid var(--glass-white);
-  border-radius: var(--radius-button);
-  corner-shape: squircle;
+  border-radius: calc(var(--radius-button) * var(--smooth));
+  corner-shape: var(--smooth-corner);
   color: var(--glass-ink);
   background: var(--glass-row);
   font: var(--type-row);
@@ -42,7 +51,10 @@
   transform: scale(0.97);
 }
 .ph-button:focus-visible,
-.ph-icon-button:focus-visible {
+.ph-icon-button:focus-visible,
+.ph-select select:focus-visible,
+.ph-field:focus-visible,
+.ph-range:focus-visible {
   outline: 2px solid var(--glass-ink);
   outline-offset: 2px;
 }
@@ -54,17 +66,19 @@
 
 .ph-group {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-button);
 }
 .ph-group-down {
+  flex-wrap: nowrap;
   flex-direction: column;
 }
 
 .ph-card {
   padding: 20px;
   border: 1px solid var(--glass-white);
-  border-radius: var(--radius-card);
-  corner-shape: squircle;
+  border-radius: calc(var(--radius-card) * var(--smooth));
+  corner-shape: var(--smooth-corner);
   background: var(--glass-panel);
 }
 
@@ -81,6 +95,280 @@
   fill: var(--glass-white);
 }
 
+.ph-icon {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--size-icon-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ph-icon-solid {
+  fill: currentcolor;
+}
+.ph-icon-button {
+  position: relative;
+  flex: none;
+  text-decoration: none;
+}
+.ph-icon-button-small {
+  width: var(--size-small);
+  height: var(--size-small);
+  min-height: 0;
+  border-radius: calc(var(--radius-chip) * var(--smooth));
+}
+.ph-gradient-card .ph-icon-button-small:not(.ph-selected),
+.ph-date {
+  background: color-mix(in srgb, var(--glass-white) var(--frost-chip), transparent);
+}
+.ph-dot {
+  position: absolute;
+  top: 14px;
+  right: 13px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-dot);
+}
+.ph-nav-link {
+  min-width: 126px;
+  min-height: var(--size-web-button);
+  text-decoration: none;
+}
+.ph-nav-link.ph-selected {
+  color: var(--glass-on-ink);
+  background: var(--glass-ink);
+}
+.ph-button-small {
+  min-height: var(--size-small);
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: calc(var(--radius-chip) * var(--smooth));
+  font: var(--type-label);
+}
+
+.ph-title {
+  font: var(--type-title);
+  letter-spacing: -0.01em;
+}
+.ph-quiet {
+  color: var(--glass-quiet);
+  font: 400 15px/20px var(--font);
+}
+.ph-number {
+  font: var(--type-number);
+}
+.ph-card-header,
+.ph-card-footer {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+@media (max-width: 767px) {
+  .ph-card:not(.ph-gradient-card) > .ph-card-header {
+    flex-wrap: wrap;
+  }
+  .ph-card-header .ph-button {
+    padding: 0 16px;
+  }
+}
+.ph-card-header {
+  margin-bottom: 16px;
+}
+.ph-card-header > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ph-gradient-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 190px;
+}
+.ph-card-footer {
+  flex-wrap: wrap;
+  gap: var(--space-button);
+}
+.ph-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--size-small);
+  padding: 0 12px;
+  border: 1px solid var(--glass-white);
+  border-radius: calc(var(--radius-chip) * var(--smooth));
+  corner-shape: var(--smooth-corner);
+  font: var(--type-label);
+}
+
+.ph-progress {
+  display: grid;
+  gap: 8px;
+}
+.ph-progress-words {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ph-track,
+.ph-track > div {
+  height: 44px;
+  border-radius: calc(var(--radius-chip) * var(--smooth));
+  corner-shape: var(--smooth-corner);
+}
+.ph-track-peri {
+  background: var(--track-peri);
+}
+.ph-track-peri > div {
+  background: var(--grad-bar-peri);
+}
+.ph-track-pink {
+  background: var(--track-pink);
+}
+.ph-track-pink > div {
+  background: var(--grad-bar-pink);
+}
+
+.ph-person {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ph-photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--glass-white);
+  border-radius: calc(var(--radius-button) * var(--smooth));
+  corner-shape: var(--smooth-corner);
+  background: var(--glass-row);
+}
+.ph-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ph-person-bar {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+.ph-person-bar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-thin-track,
+.ph-thin-track > div {
+  height: 8px;
+  border-radius: 4px;
+}
+.ph-thin-track {
+  background: var(--glass-track);
+}
+.ph-thin-track > div {
+  background: var(--glass-ink);
+}
+
+.ph-select {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.ph-select select {
+  appearance: none;
+  min-height: 52px;
+  padding: 0 44px 0 14px;
+  border: 1px solid var(--glass-white);
+  border-radius: calc(var(--radius-chip) * var(--smooth));
+  corner-shape: var(--smooth-corner);
+  color: var(--glass-ink);
+  background: var(--glass-white);
+  font: var(--type-body);
+  cursor: pointer;
+}
+.ph-select .ph-icon {
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
+}
+.ph-select select:disabled,
+.ph-select select:disabled + .ph-icon,
+.ph-field:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ph-field-row {
+  display: flex;
+  gap: var(--space-button);
+  align-items: center;
+}
+.ph-field {
+  flex: 1;
+  min-width: 0;
+  height: 57px;
+  padding: 0 20px;
+  border: 1px solid var(--glass-white);
+  border-radius: calc(var(--radius-button) * var(--smooth));
+  corner-shape: var(--smooth-corner);
+  color: var(--glass-ink);
+  background: var(--glass-white);
+  font: var(--type-body);
+}
+.ph-field::placeholder {
+  color: var(--glass-quiet);
+  opacity: 1;
+}
+
+.ph-trust {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ph-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--glass-white);
+  border-radius: calc(9px * var(--smooth));
+  corner-shape: var(--smooth-corner);
+}
+.ph-tile-large {
+  width: var(--size-tile);
+  height: var(--size-tile);
+  border-radius: calc(16px * var(--smooth));
+}
+.ph-tile-peri {
+  background: var(--grad-tile-peri);
+}
+.ph-tile-pink {
+  background: var(--grad-tile-pink);
+}
+.ph-tile-white {
+  background: var(--glass-white);
+}
+
+.ph-skeleton {
+  border-radius: calc(var(--radius-card) * var(--smooth));
+  corner-shape: var(--smooth-corner);
+  background: var(--glass-panel);
+  animation: ph-loading 900ms ease-in-out infinite alternate;
+}
+@keyframes ph-loading {
+  to {
+    opacity: 0.4;
+  }
+}
+
 .ph-chart {
   position: relative;
   margin: 0;
@@ -92,14 +380,101 @@
 }
 .ph-chart path {
   fill: none;
+  vector-effect: non-scaling-stroke;
   stroke: var(--chart-peri);
 }
-.ph-chart-line {
+.ph-chart .ph-chart-line {
   stroke-width: 2;
   stroke-linecap: round;
 }
-.ph-chart-hatch {
+.ph-chart .ph-chart-hatch {
+  stroke-width: 1.5;
   mask-image: linear-gradient(black, transparent);
+}
+.ph-chart .ph-chart-chosen path {
+  stroke: var(--chart-pink);
+}
+.ph-chart .ph-chart-second {
+  stroke: var(--chart-coral);
+}
+.ph-chart circle {
+  fill: var(--chart-pink);
+  stroke: var(--glass-white);
+  stroke-width: 2;
+}
+.ph-callout {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--glass-white);
+  border-radius: calc(18px * var(--smooth));
+  corner-shape: var(--smooth-corner);
+  background: var(--grad-pink);
+  font: var(--type-label);
+}
+.ph-callout strong {
+  display: block;
+  font: var(--type-number);
+}
+.ph-range {
+  position: relative;
+  height: 20px;
+  margin-top: 8px;
+  border: 1px solid var(--glass-white);
+  border-radius: 7px;
+  background: var(--glass-rail);
+  cursor: grab;
+  touch-action: pan-y;
+}
+/* A finger needs more room than the thin bar. */
+.ph-range::before {
+  position: absolute;
+  inset: -14px 0;
+  content: '';
+}
+.ph-range > span {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--glass-ink);
+}
+.ph-range > span::before,
+.ph-range > span::after {
+  width: 1px;
+  height: 8px;
+  background: var(--glass-white);
+  content: '';
+}
+.ph-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font: var(--type-label);
+}
+.ph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.ph-legend li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ph-legend li::before {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--swatch);
+  content: '';
 }
 
 .ph-hidden {
@@ -115,5 +490,16 @@
   .ph-button,
   .ph-icon-button {
     transition: none;
+  }
+  .ph-skeleton {
+    animation: none;
+  }
+}
+
+/* The weak greys in UI/UX section 5 become ink for people who ask for more contrast. */
+@media (prefers-contrast: more) {
+  :root {
+    --glass-quiet: var(--glass-ink);
+    --glass-time: var(--glass-ink);
   }
 }

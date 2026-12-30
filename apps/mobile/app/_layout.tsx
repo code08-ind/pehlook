@@ -1,5 +1,7 @@
 import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
+import { Urbanist_400Regular } from '@expo-google-fonts/urbanist/400Regular';
 import { Urbanist_500Medium } from '@expo-google-fonts/urbanist/500Medium';
+import { Urbanist_700Bold } from '@expo-google-fonts/urbanist/700Bold';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -11,7 +13,12 @@ void SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({ Poppins_500Medium, Urbanist_500Medium });
+  const [loaded, error] = useFonts({
+    Poppins_500Medium,
+    Urbanist_400Regular,
+    Urbanist_500Medium,
+    Urbanist_700Bold,
+  });
   const ready = loaded || error !== null;
 
   useEffect(() => {
