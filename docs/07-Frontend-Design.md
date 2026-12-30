@@ -11,7 +11,7 @@ How the mobile app and website are built. For what they look like, see the [UI/U
 | Mobile | Shopping, spaces, checks, Shopkeeper Mode | React Native, Expo, TypeScript |
 | Web | Vote and gift links, QR landing pages, shop dashboard, staff tools | Next.js, TypeScript |
 
-They share `api-client`, `check-engine`, `design-system` tokens and `i18n` text. Screens aren't shared, because the jobs differ.
+They share `packages/tokens` (colours, sizes, shapes) and `packages/shared` (text, the function caller, check rules). Screens and components aren't shared, because the phone and web draw differently.
 
 ## 2. Main libraries
 
@@ -43,19 +43,17 @@ apps/mobile/
 │   ├── preview/[id].tsx
 │   ├── check/[kind].tsx
 │   └── shop/                 Shopkeeper Mode
-├── features/                 One folder per feature
-│   ├── scan/
-│   ├── preview/
-│   ├── spaces/
-│   ├── checks/
-│   ├── decisions/
-│   ├── shopkeeper/
-│   └── assistant/
-├── core/                     API, sync, storage, permissions
+├── src/
+│   ├── ui/                   Shared components
+│   ├── lib/                  API, sync, storage, permissions
+│   └── features/             One folder per feature: scan, preview, spaces,
+│                             checks, decisions, shopkeeper, assistant
 └── modules/                  Native AR and photo-quality code
 ```
 
-A feature can use `core` and shared packages, but not another feature's private files.
+The website uses the same idea: `app/` for pages, `src/` for everything else. It is exported as plain files, so private pages such as `/v/[token]` are one page that reads the token in the browser.
+
+A feature can use `src/ui`, `src/lib` and shared packages, but not another feature's private files.
 
 ## 4. Screens
 
@@ -126,7 +124,7 @@ Pages opened by private link send `noindex` and `Referrer-Policy: no-referrer`, 
 
 The [UI/UX design](08-UI-UX-Design.md) copies five reference images. The only variations allowed are its rules on [spacing](08-UI-UX-Design.md#73-no-overlaps-and-even-gaps) and [button groups](08-UI-UX-Design.md#84-button-groups).
 
-- `design-system` holds every colour, size and corner as a token. Screens may not use raw values, and an automatic check enforces this.
+- `packages/tokens` holds every colour, size and corner as a token. Screens may not use raw values, and an automatic check enforces this.
 - It has two themes, `lilac` and `glass`. Each route sets one, following the [screen map](08-UI-UX-Design.md#10-screen-map).
 - Three parts need custom drawing: `BlackGlass`, `SmoothCorner` and `LineAreaChart`. Build these first.
 - `ButtonGroup` is a plain row or column of separate buttons with one shared gap. It needs no custom drawing.

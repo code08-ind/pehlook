@@ -1,8 +1,11 @@
 pnpm-lock.yaml
 docs/
 dist/
+out/
 .next/
 .expo/
-packages/api-client/openapi.json
-packages/api-client/src/schema.ts
-packages/design-system/tokens.css
+apps/mobile/android/
+apps/mobile/ios/
+packages/tokens/web.css
+supabase/functions/deno.lock
+supabase/.temp/

@@ -1,7 +1,9 @@
 packages:
   - apps/*
   - packages/*
+  - workers/*
 
-# This script only sends usage analytics.
+# Packages allowed to run install scripts. pnpm blocks the rest.
 allowBuilds:
-  '@scarf/scarf': false
+  '@scarf/scarf': false # only sends usage analytics
+  supabase: true # downloads the Supabase command-line tool

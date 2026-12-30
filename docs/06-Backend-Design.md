@@ -4,39 +4,41 @@
 
 How the API, workers, calculations and AI steps are built. Table names refer to [Database design](05-Database-Design.md).
 
-## 1. Inside an API module
+## 1. Inside a function
 
 ```text
-modules/previews/
-├── previews.controller.ts    HTTP only: read input, return output
-├── previews.service.ts       Rules and transactions
-├── previews.repository.ts    Database queries
-├── previews.schemas.ts       Input and output shapes
-├── previews.events.ts        Messages it sends
-└── previews.test.ts
+supabase/functions/
+├── _shared/
+│   ├── http.ts               Request ID, errors, logging
+│   └── previews/
+│       ├── service.ts        Rules
+│       ├── repository.ts     Database queries
+│       └── schemas.ts        Input and output shapes
+├── previews/index.ts         HTTP only: read input, return output
+└── tests/
 ```
 
 | Layer | May do | Must not do |
 | --- | --- | --- |
-| Controller | Validate, call one service | Contain business rules |
-| Service | Apply rules, open transactions | Build SQL or HTTP responses |
+| `index.ts` | Validate, call one service | Contain business rules |
+| Service | Apply rules | Build SQL or HTTP responses |
 | Repository | Read and write its own tables | Touch another module's tables |
 
 **Order of work on each request:** request ID → rate limit → sign-in → input check → ownership → consent → service → response → log.
 
 ## 2. Creating a preview safely
 
-One transaction does all of this:
+One database function does all of this in a single transaction:
 
 1. Lock or insert the row in `idempotency_keys`. If it is finished, return the saved response.
 2. Check the adult declaration and `preview_processing` consent.
 3. Check that the photo, space and items belong to the user or are public.
 4. Pick who pays: the shop, if a valid tag was used and its plan has previews left; otherwise the user.
 5. Lock the `credit_accounts` row. Take 1 from `free_balance` if it is above 0, otherwise from `paid_balance`. If both are 0, return `402`.
-6. Insert `credit_entries`, `previews`, `preview_items` and one `outbox_events` row.
+6. Insert `credit_entries`, `previews`, `preview_items` and one `outbox_events` row, and add the job to the queue.
 7. Save the response against the idempotency key.
 
-A small publisher sends waiting `outbox_events` to the queue. If the server stops after the commit, the job is still sent later.
+The queue is in the same database, so the job and the credit are saved together or not at all. `outbox_events` is only for messages to outside services, sent by a timed job.
 
 ## 3. Jobs
 
@@ -46,8 +48,8 @@ A small publisher sends waiting `outbox_events` to the queue. If the server stop
 | `preview-free` | Make a preview | Python | 3, then dead-letter |
 | `media` | Check a photo, remove location data, make thumbnails | Python | 3 |
 | `matching` | Find similar products | Python | 3 |
-| `general` | Push messages, exports, price updates | TypeScript | 5 |
-| `deletion` | Remove files and rows | TypeScript | Until done, with an alert at 20 hours |
+| `general` | Push messages, exports, price updates | Function | 5 |
+| `deletion` | Remove files and rows | Function | Until done, with an alert at 20 hours |
 
 Queues can deliver a job twice, so each job checks the saved state first. A preview worker continues from the last saved attempt, and never makes a fourth.
 
@@ -256,8 +258,8 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 | --- | --- |
 | Unit | All check rules, at the exact limits of every tolerance |
 | Generated cases | Thousands of random boxes and routes, compared with a slow reference method |
-| Integration | API with a real test database, queue and storage |
-| Contract | API responses match the OpenAPI file |
+| Integration | Functions with a local Supabase |
+| Contract | Function answers match the shapes in `packages/shared` |
 | Security | Every endpoint tried as another user, and with no sign-in |
 | Accuracy | The preview test set, with human ratings |
 | Load | Festival peak, plus 50% |
@@ -277,4 +279,4 @@ Normal test runs use recorded AI answers. Only accuracy tests call paid models.
 | `DAILY_AI_BUDGET_USD` | Set for each environment |
 | `MEDIA_LINK_SECONDS` | 300 |
 
-Settings are checked at start-up, and the service refuses to start if one is missing.
+A test checks that every setting a function reads is documented and present before a deploy.

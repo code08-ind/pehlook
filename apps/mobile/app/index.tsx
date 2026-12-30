@@ -1,9 +1,9 @@
-import { Button, Logo, Screen, Text } from '@pehlook/design-system/native';
-import { space } from '@pehlook/design-system';
+import { Button, Logo, Screen, Text } from '../src/ui';
+import { space } from '@pehlook/tokens';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { t } from '../core/text';
+import { t } from '../src/lib/text';
 
 export default function Opening() {
   const router = useRouter();

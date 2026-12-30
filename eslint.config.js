@@ -4,21 +4,22 @@ import tseslint from 'typescript-eslint';
 
 const noRawColour = {
   selector: 'Literal[value=/#[0-9a-fA-F]{3,8}\\b|\\brgba?\\(/]',
-  message: 'Use a design-system token instead of a raw colour.',
+  message: 'Use a token from packages/tokens instead of a raw colour.',
 };
 const noRawText = {
   selector: 'JSXText[value=/[A-Za-z\\u0900-\\u097F]/]',
-  message: 'Put text in packages/i18n.',
+  message: 'Put text in packages/shared/i18n.',
 };
 
 export default tseslint.config(
   {
     ignores: [
       '**/dist/',
+      '**/out/',
       '**/.next/',
       '**/.expo/',
       '**/*.d.ts',
-      'packages/api-client/src/schema.ts',
+      'apps/mobile/{android,ios}/',
     ],
   },
   js.configs.recommended,
@@ -29,16 +30,13 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    files: [
-      'apps/{mobile,web}/**/*.{ts,tsx}',
-      'packages/design-system/src/{web,native}/**/*.{ts,tsx}',
-    ],
+    files: ['apps/{mobile,web}/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', noRawColour, noRawText] },
   },
   {
     // The check rules must run on the phone, offline.
-    files: ['packages/check-engine/src/**/*.ts'],
+    files: ['packages/shared/src/checks/**/*.ts'],
     ignores: ['**/*.test.ts'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['node:*', '@pehlook/*'] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: ['node:*', '../*'] }] },
   },
 );

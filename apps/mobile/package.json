@@ -6,16 +6,16 @@
   "scripts": {
     "build": "expo export --platform all",
     "dev": "expo start --port 8081",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit",
+    "android": "expo run:android"
   },
   "dependencies": {
     "@expo-google-fonts/poppins": "0.4.1",
     "@expo-google-fonts/urbanist": "0.4.2",
     "@expo/log-box": "^58.0.16",
     "@expo/metro-runtime": "^58.0.19",
-    "@pehlook/api-client": "workspace:*",
-    "@pehlook/design-system": "workspace:*",
-    "@pehlook/i18n": "workspace:*",
+    "@pehlook/shared": "workspace:*",
+    "@pehlook/tokens": "workspace:*",
     "@tanstack/react-query": "5.109.0",
     "expo": "58.1.5",
     "expo-constants": "~58.0.16",
@@ -24,6 +24,7 @@
     "expo-router": "~58.1.2",
     "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",

@@ -1,0 +1,15 @@
+{
+  "name": "@pehlook/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./web.css": "./web.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "build:css": "vitest run -u"
+  }
+}

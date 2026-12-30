@@ -1,0 +1,32 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "pehlook",
+
+  // Ports start with 583, so Pehlook can run beside the other projects on this Mac.
+  "api": { "enabled": true, "port": 58321, "schemas": ["public"], "max_rows": 100 },
+  "db": {
+    "port": 58322,
+    "shadow_port": 58320,
+    "major_version": 17,
+    "pooler": { "enabled": false, "port": 58329 },
+    "migrations": { "enabled": true },
+    "seed": { "enabled": false },
+  },
+  "studio": { "enabled": false, "port": 58323 },
+  "local_smtp": { "enabled": true, "port": 58324 },
+  "analytics": { "enabled": false, "port": 58327 },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["pehlook://sign-in"],
+    // 15 minutes, as in docs/04-API-Design.md
+    "jwt_expiry": 900,
+    "enable_refresh_token_rotation": true,
+    "enable_anonymous_sign_ins": false,
+  },
+
+  "functions": {
+    "health": { "verify_jwt": false },
+  },
+}

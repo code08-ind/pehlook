@@ -1,9 +1,9 @@
-import { space } from '@pehlook/design-system';
-import { Button, Card, Screen, Text } from '@pehlook/design-system/native';
+import { space } from '@pehlook/tokens';
+import { Button, Card, Screen, Text } from '../src/ui';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHealth } from '../core/api';
-import { t } from '../core/text';
+import { useHealth } from '../src/lib/api';
+import { t } from '../src/lib/text';
 
 /** Shows that the app reaches the API. The real Home screen is built in P4-01. */
 export default function Home() {

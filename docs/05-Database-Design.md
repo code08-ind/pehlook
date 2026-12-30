@@ -2,7 +2,7 @@
 
 [Index](README.md) · Previous: [API design](04-API-Design.md) · Next: [Backend design](06-Backend-Design.md)
 
-PostgreSQL 16 or later, with the `vector` and `citext` extensions. The SQL blocks below run in order and form the first migration.
+Supabase PostgreSQL 17, with the `vector` and `citext` extensions. The SQL blocks below run in order and form the first migration.
 
 ## 1. Rules
 
@@ -64,9 +64,12 @@ CREATE TYPE preview_status AS ENUM (
 
 ## 4. People and consent
 
+Supabase Auth keeps sign-in methods, codes and tokens in its own `auth` tables.
+
 ```sql
+-- The same id as auth.users. No foreign key, because the emptied row outlives the sign-in account.
 CREATE TABLE users (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  id uuid PRIMARY KEY,
   email citext UNIQUE,
   display_name text,
   locale text NOT NULL DEFAULT 'en-IN',
@@ -86,25 +89,6 @@ CREATE TABLE user_profiles (
   style_preferences jsonb NOT NULL DEFAULT '{}'
 );
 
-CREATE TABLE auth_identities (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  provider text NOT NULL CHECK (provider IN ('email', 'apple', 'google')),
-  provider_subject text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (provider, provider_subject)
-);
-
-CREATE TABLE otp_challenges (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email_hash bytea NOT NULL,
-  code_hash bytea NOT NULL,
-  attempts smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
-  expires_at timestamptz NOT NULL,
-  consumed_at timestamptz
-);
-CREATE INDEX otp_challenges_email_idx ON otp_challenges (email_hash, expires_at DESC);
-
 CREATE TABLE devices (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -113,18 +97,6 @@ CREATE TABLE devices (
   app_version text,
   last_seen_at timestamptz NOT NULL DEFAULT now()
 );
-
-CREATE TABLE refresh_tokens (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  device_id uuid REFERENCES devices(id) ON DELETE CASCADE,
-  family_id uuid NOT NULL,
-  token_hash bytea NOT NULL UNIQUE,
-  expires_at timestamptz NOT NULL,
-  used_at timestamptz,
-  revoked_at timestamptz
-);
-CREATE INDEX refresh_tokens_family_idx ON refresh_tokens (family_id);
 
 CREATE TABLE consents (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -757,7 +729,7 @@ A phone scan that the user confirms by tape is saved as method `tape`, with the 
 | Generated previews | Until the user deletes them | Removed from storage |
 | Unfinished uploads | 24 hours | Removed |
 | Gift requests and answers | 7 days after the answer, or until deleted | Row deleted |
-| Sign-in codes | 24 hours | Row deleted |
+| Sign-in codes | Handled by Supabase Auth; they stop working after 10 minutes | Removed by Supabase |
 | Idempotency keys | 24 hours | Row deleted |
 | Audit events | 1 year | Row deleted |
 | Backups | 35 days | Overwritten |
@@ -766,15 +738,15 @@ These periods are proposals. A lawyer must confirm how a one-year retention duty
 
 **Account deletion order**
 
-1. Set `users.status` to `deletion_pending` and cancel all tokens.
+1. Set `users.status` to `deletion_pending` and sign the person out everywhere.
 2. Delete stored files, then their `media_assets` rows.
 3. Delete lists, spaces, previews, polls, feedback and consents.
-4. Email the user that it is done, then clear the email and name, and set the status to `deleted`. The empty row keeps `data_requests` valid.
+4. Email the user that it is done, then delete the `auth.users` row, clear the email and name, and set the status to `deleted`. The empty row keeps `data_requests` valid.
 5. Mark the request `done` and write an audit event with no personal data.
 
 ## 14. Migrations and access
 
-- One tool runs numbered migrations. Applied files are never edited.
+- Migrations are plain SQL in `supabase/migrations`, run by the Supabase tool. Applied files are never edited.
 - Add columns and tables first, copy data in small batches, then remove old ones in a later release.
-- The API uses a role that can't change tables. Reporting uses a read-only role without access to user tables.
+- Row-level security is on for every table, with no policies, so the apps can't read tables directly. A test fails if a table is missing it.
 - Every query for user data includes the user's ID. Tests try to read another user's rows for each endpoint.

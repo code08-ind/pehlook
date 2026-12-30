@@ -83,7 +83,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | P1-02 | Test the design with shoppers and shop owners | P1-01 | The first two and fourth tests in UI/UX section 16.2 pass | Not started |
 | P1-03 | Create the repository and code rules | P0-08 | The layout matches Architecture section 3 | In review |
 | P1-04 | Set up automatic build and tests | P1-03 | Every pull request is checked | In progress |
-| P1-05 | Create staging with Terraform | P1-03 | It can be deleted and rebuilt by script | Not started |
+| P1-05 | Create staging on Supabase and Cloudflare | P1-03 | It can be deleted and rebuilt by script | Not started |
 | P1-06 | Build the design system | P1-01 | Components show every listed state, and pass the image match in UI/UX section 16.1 | In progress |
 | P1-07 | Set up logs, metrics and error reports | P1-05 | A test error raises an alert | Not started |
 | P1-08 | Build an empty app that calls the API | P1-04, P1-05 | It runs on Android, iPhone and web | In progress |
@@ -290,13 +290,14 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | Date | Task | Problem | Owner | Next step |
 | --- | --- | --- | --- | --- |
 | 29 Dec 2026 | P1-04 | The checks are written but have never run, because the code isn't on GitHub | Product owner | Choose a private GitHub repository |
-| 29 Dec 2026 | P1-05 | Staging needs an AWS account | Product owner | Open an account and set a spending limit |
+| 30 Dec 2026 | P1-05 | Staging needs a Supabase project, and the free plan allows only two active ones | Product owner | Say which Supabase account to use, or approve the paid plan |
 | 29 Dec 2026 | P1-08 | Not yet run on a phone. This Mac has no Xcode or Android tools | Product owner | Install Xcode and Android Studio |
 
 ## 6. Decision log
 
 | Date | Decision |
 | --- | --- |
+| 30 Dec 2026 | Pehlook follows Sambhal's approach: its folder layout, Supabase for sign-in, database and functions, and Cloudflare for the website and files. AWS, NestJS and Terraform are dropped |
 | 29 Dec 2026 | Coding starts before the documents are signed off (P0-08). Changes to the name, logo or legal answers may mean some rework |
 | 29 Dec 2026 | All 186 screen designs are approved for the app, website, shop dashboard and admin, on the product owner's condition that every screen is designed. Prices, legal text, photos and the Hindi check stay open |
 | 28 Dec 2026 | The P-eye logo is approved. Its trademark is not yet checked |

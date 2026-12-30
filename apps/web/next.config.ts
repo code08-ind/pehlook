@@ -1,17 +1,10 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  poweredByHeader: false,
-  headers: async () => [
-    {
-      source: '/:path*',
-      headers: [
-        { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'X-Frame-Options', value: 'DENY' },
-        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      ],
-    },
-  ],
+  // Plain files, served by Cloudflare (wrangler.jsonc). Pages ask Supabase from the browser.
+  output: 'export',
+  // Workspace packages ship TypeScript source.
+  transpilePackages: ['@pehlook/shared', '@pehlook/tokens'],
 };
 
 export default config;

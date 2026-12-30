@@ -2,26 +2,27 @@
 
 [Index](README.md) · Previous: [Architecture](03-Architecture.md) · Next: [Database design](05-Database-Design.md)
 
-A JSON REST API, used by the mobile app and the website. During development, the OpenAPI 3.1 file generated from the code becomes the exact contract; this document sets its shape and rules.
+A JSON REST API, used by the mobile app and the website. Each function is named after the first word of its path. Both apps call it through `packages/shared`, which holds the shapes.
 
 ## 1. Basics
 
 | Topic | Rule |
 | --- | --- |
-| Base address | `https://api.<domain>/v1` (domain not yet bought) |
+| Base address | `https://<project>.supabase.co/functions/v1` |
 | Format | JSON, UTF-8, `camelCase` fields |
 | IDs | UUID strings |
 | Time | ISO 8601 in UTC, such as `2026-12-27T10:15:00Z` |
 | Money | Whole paise, such as `"pricePaise": 2999900` for ₹29,999 |
 | Length | Whole millimetres, such as `"widthMm": 2100` |
-| Language | `Accept-Language: hi-IN` for messages |
+| Language | Errors carry a `code`. The apps show their own English or Hindi words for it |
+| Key | Every request sends Supabase's publishable key in `apikey` |
 | Tracing | Every response has `X-Request-Id` |
 
 ## 2. Sign-in and access
 
 - Access tokens last 15 minutes and go in `Authorization: Bearer <token>`.
 - Refresh tokens last 30 days and change on every use. Reusing an old one signs out that whole token family.
-- The website keeps its refresh token in a secure, HTTP-only cookie.
+- Supabase Auth issues and renews both tokens. The phone keeps them in Keychain or Keystore. The website keeps them in `sessionStorage`, so closing the tab signs out.
 
 | Access | Who |
 | --- | --- |
@@ -65,6 +66,7 @@ Asking for something that belongs to another user returns `404`, so the API neve
 | 403 | `CONSENT_REQUIRED` | The needed consent is missing |
 | 403 | `ADULTS_ONLY` | Adult declaration is missing |
 | 404 | `NOT_FOUND` | Missing, or not yours |
+| 405 | `WRONG_METHOD` | The address exists, but not for this method |
 | 409 | `IDEMPOTENCY_CONFLICT` | Same key, different body |
 | 409 | `WRONG_STATE` | Not allowed in the current state |
 | 410 | `LINK_EXPIRED` | The private link has ended |
@@ -87,13 +89,10 @@ Asking for something that belongs to another user returns `404`, so the API neve
 
 ### 4.1 Account and data (FR-40, FR-41)
 
+Supabase Auth handles email codes, Google, Apple, token renewal and sign-out, so they need no functions of our own.
+
 | Method and path | Does | Access |
 | --- | --- | --- |
-| `POST /auth/otp` | Send a 6-digit code by email | Public |
-| `POST /auth/otp/verify` | Check the code and sign in | Public |
-| `POST /auth/social` | Sign in with Apple or Google | Public |
-| `POST /auth/refresh` | Get new tokens | Public |
-| `POST /auth/logout` | Sign out this or every device | User |
 | `GET /me` | Read the account and profile | User |
 | `PATCH /me` | Change profile, language or adult declaration | User |
 | `PUT /me/devices/{deviceId}` | Save a push token | User |

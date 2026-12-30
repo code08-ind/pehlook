@@ -2,16 +2,16 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "api",
+      "name": "backend",
       "runtimeExecutable": "env",
       "runtimeArgs": [
-        "WEB_ORIGINS=http://localhost:3000,http://localhost:8081",
-        "pnpm",
-        "--filter",
-        "@pehlook/api",
-        "start"
+        "DENO_SERVE_ADDRESS=tcp:127.0.0.1:58321",
+        "deno",
+        "run",
+        "--allow-net=127.0.0.1:58321",
+        "supabase/functions/health/index.ts"
       ],
-      "port": 4000
+      "port": 58321
     },
     {
       "name": "web",

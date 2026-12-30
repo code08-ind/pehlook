@@ -6,15 +6,14 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev --port 3000",
-    "start": "next start --port 3000",
-    "typecheck": "next typegen && tsc -p . --noEmit"
+    "typecheck": "next typegen && tsc -p .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource/poppins": "6.0.0",
     "@fontsource/urbanist": "6.0.1",
-    "@pehlook/api-client": "workspace:*",
-    "@pehlook/design-system": "workspace:*",
-    "@pehlook/i18n": "workspace:*",
+    "@pehlook/shared": "workspace:*",
+    "@pehlook/tokens": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"
