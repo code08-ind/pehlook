@@ -232,7 +232,7 @@ export function GradientCard({
     <Card tone={tone} className="ph-gradient-card">
       <div className="ph-card-header">
         <div>
-          <h3 className="ph-title">{title}</h3>
+          <h3 className="ph-title ph-card-title">{title}</h3>
           {text && <p>{text}</p>}
         </div>
         {alert}
@@ -250,6 +250,11 @@ export function GradientCard({
       )}
     </Card>
   );
+}
+
+/** The white panel inside a card, for progress bars and tables. */
+export function CardPanel({ children }: { children: ReactNode }) {
+  return <div className="ph-card-panel">{children}</div>;
 }
 
 const percent = (share: number) => Math.round(Math.min(1, Math.max(0, share)) * 100);

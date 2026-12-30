@@ -44,7 +44,7 @@ export function chartGeometry(
     width,
     height,
     max = Math.max(...values),
-    gap = 6,
+    gap = 8,
   }: { width: number; height: number; max?: number; gap?: number },
 ): ChartGeometry {
   if (values.length < 2 || width <= 0 || height <= 0) return { line: '', hatch: '', points: [] };

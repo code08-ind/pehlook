@@ -97,6 +97,7 @@ export const gradient = {
   tilePeri: diagonal('#DFE2FE', '#DBDBFB'),
   tilePink: diagonal('#FEE3E3', '#FFCED3'),
   sub: down('#F6F2FF', '#FFEEED'),
+  callout: down('#FFEDF3', '#FFC0D5'),
   promo: down('#050505', '#303030'),
 } as const satisfies Record<string, Gradient>;
 export type GradientName = keyof typeof gradient;
@@ -117,6 +118,7 @@ export const type = {
     row: [16, 20],
     body: [14, 20],
     label: [12, 16],
+    caption: [12, 16],
   },
   glass: {
     display: [34, 40],
@@ -127,15 +129,18 @@ export const type = {
     row: [20, 26],
     body: [15, 18],
     label: [14, 18],
+    caption: [12, 16],
   },
   web: {
     display: [46, 54],
     number: [40, 44],
     title: [28, 34],
+    'card-title': [26, 32],
     heading: [28, 34],
     row: [16, 22],
     body: [16, 22],
     label: [14, 18],
+    caption: [12, 16],
   },
 } as const;
 export type Theme = 'lilac' | 'glass';

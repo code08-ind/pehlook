@@ -245,7 +245,7 @@ export function Row({
       <View style={[styles.rowCircle, { backgroundColor: rowTone[tone].circle }]}>
         {picture ?? <Icon name={icon} ink={color.lilac.ink} />}
       </View>
-      <View style={styles.fill}>
+      <View style={[styles.fill, { gap: 2 }]}>
         <Text variant="row" theme="lilac" numberOfLines={1}>
           {title}
         </Text>
@@ -339,8 +339,8 @@ export function DetailHeader({
         <View style={styles.tight}>{right}</View>
       </View>
       <View style={styles.detailTitle}>
-        <View style={styles.fill}>
-          <Text variant="row" theme="lilac" quiet ink={ink}>
+        <View style={[styles.fill, { gap: 8 }]}>
+          <Text variant="heading" theme="lilac" quiet ink={ink}>
             {label}
           </Text>
           <Text variant="display" theme="lilac" role="heading">
@@ -434,11 +434,15 @@ export function SummarySheet({
         <Text variant="display" theme="lilac">
           {figure}
         </Text>
-        <Text variant="label" theme="lilac" quiet ink={color.lilac.quiet}>
+        <Text variant="label" theme="lilac" quiet ink={color.lilac.quiet} style={styles.sheetText}>
           {text}
         </Text>
       </View>
-      {action && <SmallButton {...action} />}
+      {action && (
+        <View style={styles.sheetAction}>
+          <SmallButton {...action} />
+        </View>
+      )}
     </View>
   );
 }
@@ -640,7 +644,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
     padding: 3,
     paddingRight: 24,
     borderRadius: PILL,
@@ -668,8 +672,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   barSelected: { width: 100, backgroundColor: color.lilac.ink },
-  detailHeader: { gap: 24, padding: space.margin, backgroundColor: color.lilac.light },
-  detailTitle: { flexDirection: 'row', gap: 12, paddingLeft: space.margin },
+  detailHeader: { gap: 28, padding: space.margin, backgroundColor: color.lilac.light },
+  detailTitle: { flexDirection: 'row', gap: 12, paddingLeft: 15 },
   detailPicture: { width: '40%', marginRight: -space.margin, alignItems: 'flex-end' },
   tab: {
     flex: 1,
@@ -690,7 +694,9 @@ const styles = StyleSheet.create({
     backgroundColor: color.lilac.white,
     overflow: 'hidden',
   },
-  sheetPicture: { width: '40%', marginBottom: -space.bottom, justifyContent: 'flex-end' },
+  sheetText: { marginTop: 22 },
+  sheetAction: { position: 'absolute', top: 12, right: 12 },
+  sheetPicture: { width: '47%', marginBottom: -space.bottom, justifyContent: 'flex-end' },
   dateHeader: {
     gap: space.bottom,
     padding: space.margin,

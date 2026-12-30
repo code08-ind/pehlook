@@ -2,18 +2,24 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '../../helpers';
 
 /**
- * UI/UX section 16.1: four reference screens are rebuilt with their own words (src/design/References.tsx).
+ * UI/UX section 16.1: reference screens are rebuilt with their own words (src/design/References.tsx).
  * This finds the ink of the same item in the picture and in the app, and compares where each starts.
  */
 const PASS = 2; // units
 const SCALE = 512 / 375; // The phone frames in the pictures are 512 pixels wide.
 
 type Item = [name: string, x: number, y: number, width: number, height: number];
+type Point = [name: string, x: number, y: number];
+const COLOUR = 3; // of 255, in each channel
 interface Reference {
   picture: string;
   /** Top left corner of the phone in the picture, in pixels. */
   corner: [number, number];
   items: Item[];
+  /** Places with one flat colour. */
+  colours?: Point[];
+  /** White words on a picture, instead of ink. */
+  light?: boolean;
   /** Differences the design rules ask for, with the reason. */
   allowed: Record<string, string>;
 }
@@ -54,8 +60,51 @@ const references: Record<string, Reference> = {
       ['hour', 14, 258, 28, 26],
       ['half', 44, 278, 24, 14],
     ],
+    colours: [
+      ['header', 187, 50],
+      ['chosen day', 238, 146],
+      ['page', 30, 400],
+      ['event', 200, 262],
+      ['event panel', 200, 485],
+      ['quiet card', 170, 622],
+    ],
     allowed: {
       'first day': 'The days keep equal side margins (7.3) instead of running off the edge',
+    },
+  },
+  'r1-detail': {
+    picture: 'ref-1-lilac-mobile',
+    corner: [744, 131],
+    items: [
+      ['label', 28, 146, 70, 20],
+      ['title line 1', 28, 182, 152, 52],
+      ['tab', 40, 320, 64, 18],
+      ['chosen row', 84, 397, 130, 20],
+      ['value', 296, 409, 42, 18],
+      ['row 2', 84, 469, 172, 20],
+      ['figure', 192, 690, 92, 42],
+      ['sheet text', 192, 756, 116, 14],
+    ],
+    colours: [
+      ['header', 120, 130],
+      ['chosen tab', 145, 328],
+      ['panel', 187, 452],
+      ['row', 350, 417],
+      ['row circle', 28, 417],
+      ['sheet', 180, 800],
+    ],
+    allowed: {},
+  },
+  'r2-call': {
+    picture: 'ref-2-glass-mobile',
+    corner: [744, 131],
+    light: true,
+    items: [
+      ['name', 104, 38, 168, 26],
+      ['small line', 132, 66, 110, 18],
+    ],
+    allowed: {
+      'small line': 'Labels are 14 on every Glass screen. This one is about 13.4 in the picture',
     },
   },
   'r2-tasks': {
@@ -93,20 +142,21 @@ const references: Record<string, Reference> = {
   },
 };
 
-for (const [screen, { picture, corner, items, allowed }] of Object.entries(references)) {
+for (const [screen, reference] of Object.entries(references)) {
+  const { picture, corner, items, colours = [], light = false, allowed } = reference;
   test.describe(screen, () => {
     test.use({ deviceScaleFactor: SCALE });
 
     test('matches the picture', async ({ page }) => {
       await page.goto(`/design/${screen}`);
       await page.evaluate(() => document.fonts.ready);
-      await expect(page.getByText(/Anna|June|Ethan|Room/).first()).toBeVisible();
+      await expect(page.getByText(/Anna|June|Ethan|Room|Lecture|Isabella/).first()).toBeVisible();
       const file = new URL(`../../../docs/design-references/${picture}.webp`, import.meta.url);
       const theirs = `data:image/webp;base64,${readFileSync(file).toString('base64')}`;
       const ours = `data:image/png;base64,${(await page.screenshot()).toString('base64')}`;
 
-      const starts = await page.evaluate(
-        async ({ theirs, ours, corner, items, scale }) => {
+      const { starts, shades } = await page.evaluate(
+        async ({ theirs, ours, corner, items, colours, light, scale }) => {
           const draw = async (source: string, [x, y]: [number, number]) => {
             const image = new Image();
             image.src = source;
@@ -127,27 +177,48 @@ for (const [screen, { picture, corner, items, allowed }] of Object.entries(refer
             const across = Math.round((width + 2 * extra) * scale);
             const down = Math.round((height + 2 * extra) * scale);
             const { data } = context.getImageData(left, top, across, down);
-            const light = Array.from(
+            const shade = Array.from(
               { length: across * down },
-              (_, i) => 0.3 * data[i * 4]! + 0.59 * data[i * 4 + 1]! + 0.11 * data[i * 4 + 2]!,
+              (_, i) =>
+                (light ? -1 : 1) *
+                (0.3 * data[i * 4]! + 0.59 * data[i * 4 + 1]! + 0.11 * data[i * 4 + 2]!),
             );
             // Ink is darker than half way between the background and the darkest point.
-            const background = [...light].sort((a, b) => b - a)[Math.floor(light.length / 5)]!;
-            const limit = (background + light.reduce((a, b) => Math.min(a, b))) / 2;
-            const ink = light.flatMap((value, i) => (value < limit ? [i] : []));
+            const background = [...shade].sort((a, b) => b - a)[Math.floor(shade.length / 5)]!;
+            const limit = (background + shade.reduce((a, b) => Math.min(a, b))) / 2;
+            const ink = shade.flatMap((value, i) => (value < limit ? [i] : []));
             return [
               (left + Math.min(...ink.map((i) => i % across))) / scale,
               (top + Math.min(...ink.map((i) => Math.floor(i / across)))) / scale,
             ] as const;
           };
           const [a, b] = [await draw(theirs, corner), await draw(ours, [0, 0])];
-          return items.map((item) => ({
+          // The middle value of a small square, so picture compression matters less.
+          const colour = (context: CanvasRenderingContext2D, x: number, y: number) => {
+            const { data } = context.getImageData(
+              Math.round(x * scale) - 2,
+              Math.round(y * scale) - 2,
+              5,
+              5,
+            );
+            return [0, 1, 2].map((channel) => {
+              const values = Array.from({ length: 25 }, (_, i) => data[i * 4 + channel]!);
+              return values.sort((m, n) => m - n)[12]!;
+            });
+          };
+          const shades = colours.map(([name, x, y]) => ({
+            name,
+            a: colour(a, x, y),
+            b: colour(b, x, y),
+          }));
+          const starts = items.map((item) => ({
             name: item[0],
             a: start(a, item, 0),
             b: start(b, item, 3),
           }));
+          return { starts, shades };
         },
-        { theirs, ours, corner, items, scale: SCALE },
+        { theirs, ours, corner, items, colours, light, scale: SCALE },
       );
 
       const off = starts
@@ -155,7 +226,10 @@ for (const [screen, { picture, corner, items, allowed }] of Object.entries(refer
         .filter(({ left, top }) => Math.max(Math.abs(left), Math.abs(top)) > PASS)
         .filter(({ name }) => !(name in allowed))
         .map(({ name, left, top }) => `${name}: ${left.toFixed(1)} across, ${top.toFixed(1)} down`);
-      expect(off).toEqual([]);
+      const wrong = shades
+        .filter(({ a, b }) => a.some((value, i) => Math.abs(value - (b[i] ?? 0)) > COLOUR))
+        .map(({ name, a, b }) => `${name}: ${b.join()} instead of ${a.join()}`);
+      expect([...off, ...wrong]).toEqual([]);
     });
   });
 }

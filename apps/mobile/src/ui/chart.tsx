@@ -43,7 +43,7 @@ export function LineAreaChart({ points, range, callout, height = 200 }: ChartPro
   const to = main.points[range?.[1] ?? -1]?.x ?? 0;
   const draw = (ink: string, fade: string) => (
     <>
-      <Path d={main.hatch} stroke={`url(#${fade})`} strokeWidth={1.5} />
+      <Path d={main.hatch} stroke={`url(#${fade})`} strokeWidth={2} />
       <Path d={main.line} stroke={ink} strokeWidth={2} strokeLinecap="round" fill="none" />
     </>
   );
@@ -62,9 +62,13 @@ export function LineAreaChart({ points, range, callout, height = 200 }: ChartPro
             },
           ]}
         >
-          <Surface fill="pink" corner={18} />
-          <Text variant="number">{callout.figure}</Text>
-          <Text variant="label">{callout.text}</Text>
+          <Surface fill="callout" corner={18} />
+          <Text variant="number" quiet>
+            {callout.figure}
+          </Text>
+          <Text variant="caption" quiet>
+            {callout.text}
+          </Text>
         </View>
       )}
       <View
@@ -139,7 +143,9 @@ export function ChartAxis({ points }: { points: readonly ChartPoint[] }) {
           role="img"
           aria-label={[label, text, second?.text].filter(Boolean).join(', ')}
         >
-          <Text variant="label">{label}</Text>
+          <Text variant="label" quiet>
+            {label}
+          </Text>
         </View>
       ))}
     </View>
@@ -266,7 +272,14 @@ export function Choice<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  callout: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 12, maxWidth: '80%' },
+  callout: {
+    alignSelf: 'flex-start',
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 12,
+    maxWidth: '80%',
+  },
   svg: { overflow: 'visible' },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
@@ -293,7 +306,7 @@ const styles = StyleSheet.create({
   handleMark: { width: 1, height: 8, backgroundColor: color.glass.white },
   choice: { flexDirection: 'row', justifyContent: 'center', gap: space.button },
   choiceButton: {
-    minWidth: 70,
+    minWidth: 76,
     minHeight: 56,
     paddingHorizontal: 12,
     alignItems: 'center',

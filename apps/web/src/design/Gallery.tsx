@@ -8,6 +8,7 @@ import {
   ButtonGroup,
   Card,
   CardHeader,
+  CardPanel,
   ChartAxis,
   ChartLegend,
   DropDown,
@@ -108,8 +109,10 @@ export function Gallery() {
                   onChange={(event) => setPeriod(event.target.value)}
                 />
               </CardHeader>
-              <ThickProgress label="Previews" value="65 of 100" share={0.65} />
-              <ThickProgress label="Items" value="38 of 100" share={0.38} tone="pink" />
+              <CardPanel>
+                <ThickProgress label="Previews" value="65 of 100" share={0.65} />
+                <ThickProgress label="Items" value="38 of 100" share={0.38} tone="pink" />
+              </CardPanel>
             </Card>
             <Card>
               <CardHeader title="Top items" text="Most tried" />

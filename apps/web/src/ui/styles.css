@@ -112,8 +112,8 @@
   text-decoration: none;
 }
 .ph-icon-button-small {
-  width: var(--size-small);
-  height: var(--size-small);
+  width: 44px;
+  height: 44px;
   min-height: 0;
   border-radius: calc(var(--radius-chip) * var(--smooth));
 }
@@ -140,7 +140,7 @@
   background: var(--glass-ink);
 }
 .ph-button-small {
-  min-height: var(--size-small);
+  min-height: 44px;
   gap: 8px;
   padding: 0 14px;
   border-radius: calc(var(--radius-chip) * var(--smooth));
@@ -152,10 +152,25 @@
 }
 .ph-quiet {
   color: var(--glass-quiet);
-  font: 400 15px/20px var(--font);
+  margin-top: 4px;
+  font: 400 14px/20px var(--font);
 }
 .ph-number {
   font: var(--type-number);
+  font-weight: 400;
+}
+.ph-card-title {
+  margin-bottom: 5px;
+  font: var(--type-card-title);
+}
+.ph-card-panel {
+  display: grid;
+  gap: 22px;
+  margin: 0 -15px -15px;
+  padding: 14px 15px 16px;
+  border-radius: calc(var(--radius-inner) * var(--smooth));
+  corner-shape: var(--smooth-corner);
+  background: var(--glass-white);
 }
 .ph-card-header,
 .ph-card-footer {
@@ -175,6 +190,17 @@
 .ph-card-header {
   margin-bottom: 16px;
 }
+.ph-card-header .ph-button,
+.ph-card-header .ph-icon-button:not(.ph-icon-button-small) {
+  min-height: 52px;
+  padding: 0 18px;
+}
+.ph-card-header .ph-icon-button:not(.ph-icon-button-small) {
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  background: var(--glass-white);
+}
 .ph-card-header > div:first-child {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -193,7 +219,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: var(--size-small);
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--glass-white);
   border-radius: calc(var(--radius-chip) * var(--smooth));
@@ -212,7 +238,7 @@
 }
 .ph-track,
 .ph-track > div {
-  height: 44px;
+  height: 46px;
   border-radius: calc(var(--radius-chip) * var(--smooth));
   corner-shape: var(--smooth-corner);
 }
@@ -229,6 +255,9 @@
   background: var(--grad-bar-pink);
 }
 
+.ph-person > .ph-number {
+  margin-top: 8px;
+}
 .ph-person {
   display: flex;
   gap: 12px;
@@ -282,8 +311,8 @@
 }
 .ph-select select {
   appearance: none;
-  min-height: 52px;
-  padding: 0 44px 0 14px;
+  min-height: 54px;
+  padding: 0 40px 0 12px;
   border: 1px solid var(--glass-white);
   border-radius: calc(var(--radius-chip) * var(--smooth));
   corner-shape: var(--smooth-corner);
@@ -387,7 +416,7 @@
   stroke-linecap: round;
 }
 .ph-chart .ph-chart-hatch {
-  stroke-width: 1.5;
+  stroke-width: 2;
   mask-image: linear-gradient(black, transparent);
 }
 .ph-chart .ph-chart-chosen path {
@@ -409,12 +438,14 @@
   border: 1px solid var(--glass-white);
   border-radius: calc(18px * var(--smooth));
   corner-shape: var(--smooth-corner);
-  background: var(--grad-pink);
-  font: var(--type-label);
+  background: var(--grad-callout);
+  font: 400 12px/16px var(--font);
 }
 .ph-callout strong {
   display: block;
+  margin-bottom: 6px;
   font: var(--type-number);
+  font-weight: 400;
 }
 .ph-range {
   position: relative;

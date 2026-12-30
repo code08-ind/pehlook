@@ -134,7 +134,7 @@ All card gradients run from top left to bottom right.
 
 | Token | From | To | Used for |
 | --- | --- | --- | --- |
-| `grad.pink` | `#FFEDF3` | `#FFC0D5` | Card 1, chart callout |
+| `grad.pink` | `#FFEDF3` | `#FFC0D5` | Card 1 |
 | `grad.peri` | `#E5E5FC` | `#D3D6FE` | Card 2 |
 | `grad.coral` | `#FEDFE3` | `#FFCFD1` | Card 3 |
 | `grad.orchid` | `#FFEAFA` | `#FEC2F4` | Card 4 |
@@ -143,6 +143,7 @@ All card gradients run from top left to bottom right.
 | `grad.tile-peri` | `#DFE2FE` | `#DBDBFB` | Finished icon tile |
 | `grad.tile-pink` | `#FEE3E3` | `#FFCED3` | Locked icon tile |
 | `grad.sub` | `#F6F2FF` | `#FFEEED` | Panel inside an open row, top to bottom |
+| `grad.callout` | `#FFEDF3` | `#FFC0D5` | Chart callout, top to bottom |
 | `grad.promo` | `#050505` | `#303030` | Black message card, top to bottom |
 
 Progress bar backgrounds are `#F6F7FF` for periwinkle and `#FFF6F9` for pink.
@@ -188,7 +189,7 @@ The colours stay exact, as required. To protect people who can't read the five w
 
 ### 6.1 Font
 
-**Urbanist**, by Corey Hu, free under the SIL Open Font License. Use weight 500 (Medium) for almost everything, and 400 (Regular) for quiet text. Never use bold, except the one highlighted phrase shown in R1 ("Free Time").
+**Urbanist**, by Corey Hu, free under the SIL Open Font License. Use weight 500 (Medium) for almost everything, and 400 (Regular) for quiet text and the large figures on Glass screens. Never use bold, except the one highlighted phrase shown in R1 ("Free Time").
 
 Urbanist has **no Hindi letters and no ₹ symbol**. Both use **Poppins** 500, a round geometric font under the same licence. Set it as the fallback, so each missing character changes automatically:
 
@@ -211,6 +212,7 @@ React Native doesn't mix fonts this way on every system, so the shared `Text` co
 | Row | 16 / 20 | 20 / 26 | List item |
 | Body | 14 / 20 | 15 / 18 | Description, message |
 | Label | 12 / 16 | 14 / 18 | Labels, chips, times |
+| Caption | – | 12 / 16 | Small line in the chart callout |
 
 ### 6.3 Web sizes, at 1,440 wide
 
@@ -220,7 +222,9 @@ React Native doesn't mix fonts this way on every system, so the shared `Text` co
 | Big number | 40 / 44 | Percentages, callout |
 | Title | 28 / 34 | Card titles |
 | Body | 16 / 22 | Navigation, names, legends |
-| Quiet | 15 / 20 | Subtitles |
+| Gradient card title | 26 / 32 | Titles on gradient cards |
+| Quiet | 14 / 20 | Subtitles |
+| Caption | 12 / 16 | Small line in the chart callout |
 | Label | 14 / 18 | Axis, dates, buttons |
 
 Letter spacing is 0. Text is left-aligned, except buttons and chat headers. Hindi uses the same sizes with 20% more line height, so its marks aren't cut.
@@ -319,7 +323,7 @@ Buttons that sit together are **separate**: each has its own shape, with an equa
 | Group | Direction | Button size | Gap |
 | --- | --- | --- | --- |
 | Search and alerts | Across | 56 × 56 mobile, 60 × 60 web | 8 |
-| Week, Month, Year | Across | 70 × 56 mobile, 80 × 52 web | 8 |
+| Week, Month, Year | Across | 76 × 56 mobile, 81 × 52 web | 8 |
 | Camera controls | Across | 56 × 56 | 8 |
 | Web top navigation | Across | 126 × 60 | 8 |
 | Web left rail | Down | 60 × 60 | 8 |
@@ -385,7 +389,7 @@ Sizes are in mobile units unless marked web.
 | Selected range | Line and vertical lines change to `pink.500` |
 | Second line | 2 thick, `coral.500`, no fill |
 | Point | 8 pink dot with white outline |
-| Callout | `grad.pink`, 18 corners, 40 figure and one small line |
+| Callout | `grad.callout`, 18 corners, 40 figure and one small line |
 | Range slider | `glass.rail` with a black handle that has a small white mark at each end |
 | Axis | Month names only; no grid and no vertical axis |
 | Legend | 12 rounded squares with 16 text |

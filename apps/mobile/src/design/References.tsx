@@ -5,22 +5,32 @@ import {
   ActionMessage,
   AttachmentChip,
   BottomBar,
+  CameraScreen,
+  ChartAxis,
+  ChartLegend,
+  Choice,
   DateHeader,
+  DetailHeader,
   EventCard,
   ExpandingRow,
   FeatureCard,
   FilterChip,
   IconButton,
+  LineAreaChart,
   Message,
   MessageField,
   ProfileHeader,
   ProfilePhoto,
   QuietCard,
+  RangeSlider,
   RoundButton,
   Row,
+  RowPanel,
   Screen,
   SmallButton,
   SubRow,
+  SummarySheet,
+  Tabs,
   Text,
   TimeSlot,
 } from '../ui';
@@ -215,11 +225,162 @@ function R2Chat() {
   );
 }
 
+function R1Detail() {
+  return (
+    <View style={styles.stone}>
+      <View style={styles.detailTop} />
+      <DetailHeader
+        label="Lecture"
+        title={'Spatial\nAptitude'}
+        left={<RoundButton icon="arrowLeft" label="Back" onPress={none} />}
+        right={
+          <>
+            <RoundButton icon="share" label="Share" onPress={none} />
+            <RoundButton icon="more" label="More" onPress={none} />
+          </>
+        }
+      />
+      <View style={styles.detailTabs}>
+        <Tabs
+          label="Kind"
+          value="videos"
+          onChange={none}
+          options={[
+            { value: 'literature', label: 'Literature' },
+            { value: 'videos', label: 'Videos' },
+            { value: 'audio', label: 'Audio' },
+          ]}
+        />
+      </View>
+      <View style={styles.detailPanel}>
+        <RowPanel>
+          <Row
+            icon="next"
+            title="Perspective Basics"
+            text="How depth and distance are represented"
+            value="23:28"
+          />
+          <Row
+            icon="next"
+            title="Mental Folding Exercises"
+            text="Train your ability to imagine folded shapes"
+            value="15:48"
+          />
+          <Row
+            icon="next"
+            title="Spatial Logic in Design"
+            text="Connecting geometry, structure, and form"
+            value="12:16"
+          />
+          <Row
+            icon="next"
+            title="Design Theory"
+            text="Connecting geometry, structure, and form"
+            value="15:25"
+          />
+        </RowPanel>
+      </View>
+      <View style={styles.detailSheet}>
+        <SummarySheet
+          label="Your progress"
+          figure="72%"
+          text="Of the topic has been successfully covered."
+          picture={<View />}
+          action={{ icon: 'settings', label: 'Award', onPress: none }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function R2Call() {
+  return (
+    <CameraScreen
+      top={16}
+      bottom={7}
+      picture={<View style={styles.callPicture} />}
+      title="Isabella Collins"
+      text="Language Coach"
+      left={{ icon: 'back', label: 'Back', onPress: none }}
+      right={{ icon: 'comment', label: 'Chat', onPress: none }}
+      controlsLabel="Call"
+      controls={[
+        { icon: 'camera', label: 'Video', onPress: none },
+        { icon: 'voice', label: 'Sound', onPress: none },
+        { icon: 'microphone', label: 'Microphone', onPress: none },
+        { icon: 'close', label: 'End', onPress: none, red: true },
+      ]}
+    />
+  );
+}
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
+const lines = [
+  [52, 78],
+  [60, 56],
+  [96, 30],
+  [80, 55],
+  [92, 110],
+].map(([value = 0, second = 0], i) => ({
+  label: months[i] ?? '',
+  value,
+  text: `${value}`,
+  second: { value: second, text: `${second}` },
+}));
+
+function R3Chart() {
+  return (
+    <Screen style={{ paddingTop: 28, paddingBottom: 0 }}>
+      <ProfileHeader
+        name="Ethan Hall"
+        text="e.hall@gmail.com"
+        search={{ label: 'Search', onPress: none }}
+        alerts={{ label: 'Alerts', onPress: none, dot: true }}
+      />
+      <View style={styles.taskTitle}>
+        <Text variant="display">Performance Chart</Text>
+        <Text quiet>Track results and watch your progress rise.</Text>
+      </View>
+      <View style={{ height: 14 }} />
+      <ChartLegend
+        items={[
+          { label: 'Theory', tone: 'peri' },
+          { label: 'Practice', tone: 'coral' },
+          { label: 'Lexicon', tone: 'pink' },
+        ]}
+      />
+      <View style={styles.chart}>
+        <LineAreaChart
+          points={lines}
+          range={[1, 3]}
+          height={292}
+          callout={{ index: 2, figure: '+24%', text: 'Recent Lessons this week: 23' }}
+        />
+        <RangeSlider label="Months" labels={months} value={[1, 3]} onChange={none} />
+        <ChartAxis points={lines} />
+        <Choice
+          label="Time"
+          value="month"
+          onChange={none}
+          options={[
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+            { value: 'year', label: 'Year' },
+          ]}
+        />
+      </View>
+    </Screen>
+  );
+}
+
 export const references: Record<string, () => ReactNode> = {
   'r1-home': R1Home,
   'r1-calendar': R1Calendar,
+  'r1-detail': R1Detail,
   'r2-tasks': R2Tasks,
   'r2-chat': R2Chat,
+  'r2-call': R2Call,
+  'r3-chart': R3Chart,
 };
 
 const styles = StyleSheet.create({
@@ -234,5 +395,16 @@ const styles = StyleSheet.create({
   taskTitle: { gap: 3, paddingTop: 41, paddingBottom: 5 },
   chatTitle: { gap: 1, alignItems: 'center', justifyContent: 'center' },
   chat: { gap: space.button, paddingTop: 23 },
+  detailTop: { height: 44, backgroundColor: color.lilac.light },
+  detailTabs: {
+    padding: space.margin,
+    paddingTop: 15,
+    paddingBottom: 20,
+    backgroundColor: color.lilac.light,
+  },
+  detailPanel: { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: color.lilac.light },
+  detailSheet: { backgroundColor: color.lilac.main },
+  callPicture: { flex: 1, backgroundColor: color.rose.main },
+  chart: { gap: space.button, paddingTop: 42 },
   attachments: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 12 },
 });

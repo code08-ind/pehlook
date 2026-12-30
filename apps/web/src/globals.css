@@ -87,3 +87,74 @@ p {
   align-content: start;
   gap: 16px;
 }
+
+/* The dashboard reference (R4), at its own size of 1,440 by 1,014. Development only. */
+.reference {
+  position: relative;
+  width: 1440px;
+  height: 1014px;
+  background: var(--grad-web);
+}
+
+.reference > * {
+  position: absolute;
+}
+
+.reference > h1 {
+  top: 123px;
+  left: 122px;
+  font: var(--type-display);
+}
+
+.reference .ph-title {
+  white-space: pre-line;
+}
+
+.reference .ph-card {
+  height: 100%;
+}
+
+.reference-nav {
+  top: 30px;
+  left: 464px;
+}
+
+.reference-rail {
+  top: 327px;
+  left: 30px;
+}
+
+.reference-chart {
+  top: 198px;
+  left: 122px;
+  width: 902px;
+  height: 467px;
+}
+
+.reference-progress,
+.reference-friends {
+  top: 676px;
+  left: 122px;
+  width: 446px;
+  height: 308px;
+}
+
+.reference-friends {
+  left: 578px;
+}
+
+.reference-courses {
+  top: 198px;
+  left: 1035px;
+  width: 375px;
+  height: 786px;
+}
+
+.reference-friends .ph-person {
+  margin-top: 11px;
+}
+
+.reference-courses .ph-gradient-card {
+  height: 218px;
+  margin-bottom: calc(var(--space-web-card) - 3px);
+}

@@ -241,7 +241,13 @@ export function CameraScreen({
         <View style={[styles.cameraTop, { paddingTop: top + space.margin }]}>
           <CameraButton {...left} strength={frost.cameraTop} />
           <View style={[styles.cameraTitle, contrast && { backgroundColor: color.glass.ink }]}>
-            <Text variant="title" role="heading" ink={color.glass.onInk} style={styles.centred}>
+            <Text
+              variant="title"
+              quiet
+              role="heading"
+              ink={color.glass.onInk}
+              style={styles.centred}
+            >
               {title}
             </Text>
             {text && (
@@ -536,7 +542,9 @@ export function PersonRow({
           <View style={[styles.thinBar, { width: `${clampShare(share) * 100}%` }]} />
         </View>
       </View>
-      <Text variant="number">{figure}</Text>
+      <Text variant="number" quiet>
+        {figure}
+      </Text>
     </View>
   );
 }
