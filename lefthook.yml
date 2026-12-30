@@ -1,0 +1,10 @@
+# Runs on `git commit` for the staged files (installed by `pnpm install`)
+pre-commit:
+  parallel: true
+  commands:
+    eslint:
+      glob: '*.{js,mjs,ts,tsx}'
+      run: pnpm exec eslint --max-warnings 0 --no-warn-ignored {staged_files}
+    prettier:
+      glob: '*.{js,mjs,ts,tsx,json,jsonc,css,yml,yaml}'
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}

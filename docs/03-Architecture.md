@@ -85,7 +85,9 @@ pehlook/
 │   ├── functions/         One folder for each function; shared code in _shared
 │   └── config.jsonc
 ├── workers/               Cloudflare Workers, added when needed
+├── e2e/                   Journeys through the app and website, in Chrome
 ├── scripts/               Android tools and helpers
+├── .claude/agents/        The three reviewers that run at the end of every phase
 └── docs/                  These documents
 ```
 

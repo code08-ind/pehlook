@@ -4,7 +4,7 @@ Pehlook is an AI visual shopping assistant. A shopper scans any product in a sho
 
 **Tagline:** Look first, then buy.
 **Status:** Phase 1. The foundations are being built; see the [project README](../README.md) to run them.
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 ## Documents
 

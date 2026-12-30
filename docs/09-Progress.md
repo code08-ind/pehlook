@@ -2,7 +2,7 @@
 
 [Index](README.md) · Previous: [Design doc (UI/UX)](08-UI-UX-Design.md)
 
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 **Current phase:** 0, Decisions and preparation, alongside 1, Design and foundations
 **Next tasks:** P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
 
@@ -289,14 +289,15 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Task | Problem | Owner | Next step |
 | --- | --- | --- | --- | --- |
-| 29 Dec 2026 | P1-04 | The checks are written but have never run, because the code isn't on GitHub | Product owner | Choose a private GitHub repository |
+| 30 Dec 2026 | P1-04 | GitHub won't start the checks because of an account payment or spending limit. This also stops Sambhal's checks and backups | Product owner | Fix it in GitHub, Settings, Billing & plans |
 | 30 Dec 2026 | P1-05 | Staging needs a Supabase project, and the free plan allows only two active ones | Product owner | Say which Supabase account to use, or approve the paid plan |
-| 29 Dec 2026 | P1-08 | Not yet run on a phone. This Mac has no Xcode or Android tools | Product owner | Install Xcode and Android Studio |
+| 30 Dec 2026 | P1-08 | Runs on a virtual Android phone and in a browser. Not yet run on an iPhone, because this Mac has no Xcode | Product owner | Install Xcode |
 
 ## 6. Decision log
 
 | Date | Decision |
 | --- | --- |
+| 30 Dec 2026 | Testing follows Sambhal: journeys are tested in Chrome while building, and three agents (code reviewer, manual QA, end-to-end tester) check every finished phase. The next phase waits until no Blocker or Major is open. The steps are in `CLAUDE.md` |
 | 30 Dec 2026 | Pehlook follows Sambhal's approach: its folder layout, Supabase for sign-in, database and functions, and Cloudflare for the website and files. AWS, NestJS and Terraform are dropped |
 | 29 Dec 2026 | Coding starts before the documents are signed off (P0-08). Changes to the name, logo or legal answers may mean some rework |
 | 29 Dec 2026 | All 186 screen designs are approved for the app, website, shop dashboard and admin, on the product owner's condition that every screen is designed. Prices, legal text, photos and the Hindi check stay open |
@@ -318,6 +319,8 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
+| 30 Dec 2026 | Ran the app on a virtual Android phone, where it reaches the local backend. Added journey tests in Chrome, a check on every commit, the three end-of-phase agents, and an Android script that builds only when something native changed |
+| 30 Dec 2026 | Moved the code to Sambhal's layout: Supabase functions replace the NestJS API, the website is exported as plain files for Cloudflare, and shared code is in `packages/shared` and `packages/tokens`. Created the private GitHub repository. Updated the architecture, API, database, backend and frontend documents |
 | 29 Dec 2026 | Started phase 1. Created the repository, a small API, the first design-system parts, a website and a phone app that both call the API, and automatic checks. TypeScript 5.9 and NestJS 11 are used because the lint and API-schema tools don't support newer versions yet |
 | 29 Dec 2026 | Added the [phase 0 kit](phase-0-kit.md): interview questions, lawyer brief, costs behind each price, and sign-off list |
 | 29 Dec 2026 | Checked the docs against the designs again and drew 8 more screens. Applied the last fixes to Join Picture, My Previews and five staff pages. Added endpoints for reading and deleting gift answers, a 7-day limit on keeping them, and shop opening hours, languages and what it sells |

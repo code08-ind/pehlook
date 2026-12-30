@@ -1,6 +1,7 @@
 pnpm-lock.yaml
 docs/
 dist/
+dist-web/
 out/
 .next/
 .expo/

@@ -19,6 +19,7 @@ GoogleService-Info.plist
 # Dependencies and build output
 node_modules/
 dist/
+dist-web/
 out/
 .next/
 .expo/

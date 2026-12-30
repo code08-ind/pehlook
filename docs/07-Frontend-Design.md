@@ -231,7 +231,7 @@ stateDiagram-v2
 | --- | --- |
 | Unit | Hooks, formatting, sync queue |
 | Component | Every state: loading, empty, error, offline, long Hindi text |
-| End to end | The ten journeys in section 14 |
+| End to end | The ten journeys in section 14, in Chrome (`pnpm test:e2e`). The virtual phone is for what only a phone can show |
 | Devices | Low, mid and high Android phones, plus an older and a current iPhone |
 | Accessibility | Automated checks, plus TalkBack and VoiceOver by hand |
 

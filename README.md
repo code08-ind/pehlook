@@ -19,7 +19,7 @@ pnpm dev                 # website and phone app
 | Shared parts, in every state | http://localhost:3000/design                       |
 | Phone app, in a browser      | http://localhost:8081                              |
 
-To run the app on a virtual Android phone, keep `pnpm dev` open and run `pnpm android` in a second terminal. It uses the Android tools in `Developer/Android` and `Developer/tools`, beside the projects folder.
+To run the app on a virtual Android phone, keep `pnpm dev` open and run `pnpm android` in a second terminal. The first build takes minutes; after that it only builds again when something native changed (`pnpm android --rebuild` forces it). It uses the Android tools in `Developer/Android` and `Developer/tools`, beside the projects folder.
 
 ## Before you share a change
 
@@ -27,7 +27,14 @@ To run the app on a virtual Android phone, keep `pnpm dev` open and run `pnpm an
 pnpm check
 ```
 
-This checks format, lint, types, tests and builds. After changing a token, also run `pnpm --filter @pehlook/tokens build:css`.
+This checks format, lint, types, tests and builds. Then test whole journeys in Chrome, with `pnpm db:start` running:
+
+```bash
+pnpm test:e2e
+```
+
+See [e2e](e2e/README.md). While building, use this instead of the phone, because it is much quicker.
+After changing a token, also run `pnpm --filter @pehlook/tokens build:css`.
 
 ## Rules the checks enforce
 

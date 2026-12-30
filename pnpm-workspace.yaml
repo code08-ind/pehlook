@@ -2,8 +2,10 @@ packages:
   - apps/*
   - packages/*
   - workers/*
+  - e2e
 
 # Packages allowed to run install scripts. pnpm blocks the rest.
 allowBuilds:
+  lefthook: false # `prepare` installs the commit check
   '@scarf/scarf': false # only sends usage analytics
   supabase: true # downloads the Supabase command-line tool

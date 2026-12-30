@@ -6,6 +6,10 @@
       "outputs": ["out/**", "dist/**", ".next/**", "!.next/cache/**"],
       "env": ["NEXT_PUBLIC_*", "EXPO_PUBLIC_*"]
     },
+    "build:e2e": {
+      "outputs": ["dist-web/**"],
+      "env": ["EXPO_PUBLIC_*"]
+    },
     "typecheck": {},
     "test": {},
     "dev": { "cache": false, "persistent": true }
