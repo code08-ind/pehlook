@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../lib/text';
 import {
   ActionMessage,
+  BeforeAfter,
   AttachmentChip,
   Button,
   Card,
@@ -23,10 +24,12 @@ import {
   MessageField,
   PersonRow,
   ProfileHeader,
+  Question,
   RangeSlider,
   Screen,
   Skeleton,
   SubRow,
+  Surface,
   Text,
   ThickProgress,
   TrustLabel,
@@ -65,6 +68,8 @@ export function Glass() {
   const [time, setTime] = useState('last');
   const [text, setText] = useState('');
   const [alert, setAlert] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [share, setShare] = useState(0.5);
   const toggle = (row: string) => () => setOpen(open === row ? '' : row);
   return (
     <Screen style={{ paddingHorizontal: 0, paddingBottom: 0 }}>
@@ -134,7 +139,7 @@ export function Glass() {
         <Button tone="white" onPress={none}>
           {t('app.tryAgain')}
         </Button>
-        <Button tone="pink" onPress={none}>
+        <Button tone="pink" onPress={() => setAsking(true)}>
           Delete my account
         </Button>
         <Button disabled onPress={none}>
@@ -190,6 +195,13 @@ export function Glass() {
           />
         ))}
 
+        <BeforeAfter
+          share={share}
+          onChange={setShare}
+          before={<Surface fill="peri" corner={0} />}
+          after={<Surface fill="coral" corner={0} />}
+        />
+
         <DropDown
           label="Time"
           value={time}
@@ -237,6 +249,13 @@ export function Glass() {
           onSend={() => setText('')}
         />
       </ScrollView>
+      <Question
+        open={asking}
+        title="Delete this photo and the 3 previews made from it?"
+        text="This can't be undone."
+        safe={{ label: 'Keep them', onPress: () => setAsking(false) }}
+        other={{ label: 'Delete', onPress: () => setAsking(false), deletes: true }}
+      />
     </Screen>
   );
 }

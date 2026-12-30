@@ -130,3 +130,36 @@ for (const set of ['lilac', 'glass', 'camera']) {
     expect(cut).toEqual([]);
   });
 }
+
+test('a pop-up question keeps the safe answer first, and Escape is safe', async ({ page }) => {
+  await page.goto('/design/glass');
+  const question = page.getByRole('alertdialog');
+  await button(page, 'Delete my account').click();
+  await expect(question).toBeVisible();
+  await expect(question.getByRole('button')).toHaveText(['Keep them', 'Delete']);
+  // It listens to the keyboard once it has faded in.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+  await button(page, 'Delete my account').click();
+  await question.getByRole('button', { name: 'Keep them' }).click();
+  await expect(question).toHaveCount(0);
+});
+
+test('the before and after slider follows the drag and stops at the ends', async ({ page }) => {
+  await page.goto('/design/glass');
+  const slider = page.getByRole('slider', { name: t['ui.compare'] });
+  await slider.scrollIntoViewIfNeeded();
+  await expect(slider).toHaveAttribute('aria-valuenow', '50');
+  const box = await slider.boundingBox();
+  if (!box) throw new Error('The slider is not on the page');
+  const middle = box.x + box.width / 2;
+  await page.mouse.move(middle, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(middle + (box.width - 56) / 4, box.y + 10, { steps: 4 });
+  await expect(slider).toHaveAttribute('aria-valuenow', '75');
+  await page.mouse.move(middle + 900, box.y + 10, { steps: 4 });
+  await expect(slider).toHaveAttribute('aria-valuenow', '100');
+  await page.mouse.up();
+});

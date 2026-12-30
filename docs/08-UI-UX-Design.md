@@ -205,11 +205,12 @@ React Native doesn't mix fonts this way on every system, so the shared `Text` co
 | Display | 48 / 50 | 34 / 40 | Screen title |
 | Large number | 48 / 50 | 40 / 44 | Main result |
 | Number | 40 / 44 | – | Card figures |
-| Title | 28 / 34 | 24 / 30 | Card or header title |
-| Heading | 20 / 26 | 22 / 28 | Event, row or person name |
+| Event figure | 32 / 38 | – | Figures on an event card |
+| Title | 28 / 34 | 25 / 30 | Card or header title |
+| Heading | 20 / 26 | 23 / 28 | Event, row or person name |
 | Row | 16 / 20 | 20 / 26 | List item |
-| Body | 14 / 20 | 15 / 20 | Description, message |
-| Label | 13 / 16 | 14 / 18 | Labels, chips, times |
+| Body | 14 / 20 | 15 / 18 | Description, message |
+| Label | 12 / 16 | 14 / 18 | Labels, chips, times |
 
 ### 6.3 Web sizes, at 1,440 wide
 
@@ -222,7 +223,7 @@ React Native doesn't mix fonts this way on every system, so the shared `Text` co
 | Quiet | 15 / 20 | Subtitles |
 | Label | 14 / 18 | Axis, dates, buttons |
 
-Letter spacing is 0, with −1% on titles of 28 and above. Text is left-aligned, except buttons and chat headers. Hindi uses the same sizes with 20% more line height, so its marks aren't cut.
+Letter spacing is 0. Text is left-aligned, except buttons and chat headers. Hindi uses the same sizes with 20% more line height, so its marks aren't cut.
 
 ## 7. Space and layout
 
@@ -516,10 +517,10 @@ These are built only from existing parts. Each needs approval before it is coded
 | Dark theme | **Not designed.** R4 shows a sun and moon switch but no dark screen. Launch is light only, and the switch is hidden until a dark design is supplied |
 | Text fields and forms | Message field from R2 |
 | Pressed, focus, disabled and loading states | Section 9.5, using existing colours |
-| Pop-up questions | Summary sheet from R1, or white panel from R5 |
+| Pop-up questions | Summary sheet from R1 on Lilac, white panel from R5 on Glass, over 33% black. The safe answer is black and comes first; a deleting answer is pink. **Approved 30 December 2026** |
 | Errors | Pink status tile from R2 |
 | Large web tables | White inner panel from R5, with person rows from R4 |
-| Before and after slider | Range slider from R3 |
+| Before and after slider | Range slider from R3, below the picture so it covers nothing, with a thin white line where the two pictures meet. **Approved 30 December 2026** |
 | Tablet layouts | Web breakpoints in section 7.2 |
 | Hindi screens | Same layouts, with Poppins |
 
@@ -560,7 +561,7 @@ Use short, everyday sentences. Write Hindi separately with a native speaker inst
 | Each reference screen is first rebuilt with its original text and compared by overlay | Position within 2 units, flat colours within 3 per channel. Changes required by sections [7.3](#73-no-overlaps-and-even-gaps) and [8.4](#84-button-groups) are allowed |
 | Every colour in the code comes from sections 3 and 4 | An automatic check finds no others |
 | Every font is Urbanist, or Poppins for ₹ and Hindi | An automatic check finds no others |
-| Black glass, button groups and chart lines | Approved side by side by the product owner |
+| Black glass, button groups and chart lines | Approved side by side by the product owner. **Approved 30 December 2026** |
 | Later changes | Automatic screenshot comparison on each pull request |
 
 ### 16.2 Tests with people

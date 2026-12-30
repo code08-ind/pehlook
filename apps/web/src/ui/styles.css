@@ -149,7 +149,6 @@
 
 .ph-title {
   font: var(--type-title);
-  letter-spacing: -0.01em;
 }
 .ph-quiet {
   color: var(--glass-quiet);

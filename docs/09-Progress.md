@@ -290,13 +290,16 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | Date | Task | Problem | Owner | Next step |
 | --- | --- | --- | --- | --- |
 | 30 Dec 2026 | P1-04 | GitHub won't start the checks because of an account payment or spending limit. This also stops Sambhal's checks and backups | Product owner | Fix it in GitHub, Settings, Billing & plans |
-| 30 Dec 2026 | P1-05 | Staging needs a Supabase project, and the free plan allows only two active ones | Product owner | Say which Supabase account to use, or approve the paid plan |
-| 30 Dec 2026 | P1-08 | Runs on a virtual Android phone and in a browser. Not yet run on an iPhone, because this Mac has no Xcode | Product owner | Install Xcode |
+| 30 Dec 2026 | P1-05 | Staging needs a Supabase project, and the free plan allows only two active ones | Product owner | Put off by the product owner until the application is built. Then say which Supabase account to use, or approve the paid plan |
+| 30 Dec 2026 | P1-08 | Runs on a virtual Android phone and in a browser. Not yet run on an iPhone, which waits because Android comes first | Product owner | Install Xcode when iPhone work starts |
 
 ## 6. Decision log
 
 | Date | Decision |
 | --- | --- |
+| 30 Dec 2026 | Staging on Supabase (P1-05), and the alerts that need it (P1-07), wait until the application is built. Until then everything runs on the local backend |
+| 30 Dec 2026 | Android comes first. iPhone testing waits, so Xcode is not needed for now |
+| 30 Dec 2026 | The product owner approved black glass, button groups and chart lines, and the building of pop-up questions and the before and after slider |
 | 30 Dec 2026 | Icons come from Hugeicons Free (MIT licence), because its thin rounded lines match R2 and R4. Only the ones in use are copied in, as the full package is 88 MB |
 | 30 Dec 2026 | Testing follows Sambhal: journeys are tested in Chrome while building, and three agents (code reviewer, manual QA, end-to-end tester) check every finished phase. The next phase waits until no Blocker or Major is open. The steps are in `CLAUDE.md` |
 | 30 Dec 2026 | Pehlook follows Sambhal's approach: its folder layout, Supabase for sign-in, database and functions, and Cloudflare for the website and files. AWS, NestJS and Terraform are dropped |
@@ -320,7 +323,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
-| 30 Dec 2026 | P1-06: built the Lilac and Glass parts for the app and the R4 parts for the website, with one icon family, every state in UI/UX section 9.5, and a page showing them all (`/design/lilac`, `/design/glass` and `/design/camera` in the app, `/design` on the website). Checked in Chrome and on the virtual Android phone, which showed that charts did not redraw when the range moved; fixed. **Left:** rebuild the reference screens and compare them by overlay (UI/UX section 16.1), the product owner's approval of black glass, button groups and chart lines, real product pictures, and the parts in UI/UX section 13 that need approval first (pop-up questions, before and after slider) |
+| 30 Dec 2026 | P1-06: built the Lilac and Glass parts for the app and the R4 parts for the website, with one icon family, every state in UI/UX section 9.5, and a page showing them all (`/design/lilac`, `/design/glass` and `/design/camera` in the app, `/design` on the website). Checked in Chrome and on the virtual Android phone, which showed that charts did not redraw when the range moved; fixed. Added pop-up questions and the before and after slider. Rebuilt four reference screens (R1 home and calendar, R2 tasks and chat) and measured them against the pictures: every item starts within 2 units, apart from those moved by the spacing rules, which the test lists. This corrected several text sizes in the design doc. The test runs with `pnpm test:e2e`. **Left:** the same comparison for R1 detail, R2 call, R3, R4 and R5, flat colours measured on the built screens, and real product pictures |
 | 30 Dec 2026 | Ran the app on a virtual Android phone, where it reaches the local backend. Added journey tests in Chrome, a check on every commit, the three end-of-phase agents, and an Android script that builds only when something native changed |
 | 30 Dec 2026 | Moved the code to Sambhal's layout: Supabase functions replace the NestJS API, the website is exported as plain files for Cloudflare, and shared code is in `packages/shared` and `packages/tokens`. Created the private GitHub repository. Updated the architecture, API, database, backend and frontend documents |
 | 29 Dec 2026 | Started phase 1. Created the repository, a small API, the first design-system parts, a website and a phone app that both call the API, and automatic checks. TypeScript 5.9 and NestJS 11 are used because the lint and API-schema tools don't support newer versions yet |

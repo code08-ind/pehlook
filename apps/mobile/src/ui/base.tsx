@@ -122,7 +122,6 @@ export function Text({
           fontFamily: strong ? fontFamily.strong : quiet ? fontFamily.quiet : fontFamily.main,
           fontSize,
           lineHeight: hindi ? Math.round(line * HINDI_LINE_HEIGHT) : line,
-          letterSpacing: fontSize >= 28 && !hindi ? -fontSize / 100 : 0,
         },
         style,
       ]}
@@ -378,6 +377,22 @@ export function Card({
   );
 }
 
+const buttonFill = {
+  glass: {
+    black: 'blackGlass',
+    white: color.glass.white,
+    pink: 'pink',
+    grey: color.glass.row,
+  },
+  lilac: {
+    black: color.lilac.ink,
+    white: color.lilac.white,
+    pink: color.rose.row,
+    grey: color.lilac.stoneRaised,
+  },
+} as const;
+
+/** Rounded black glass on Glass screens, and a flat pill on Lilac ones. */
 export function Button({
   children,
   onPress,
@@ -385,28 +400,35 @@ export function Button({
   disabled = false,
   icon,
   small = false,
+  theme = 'glass',
 }: {
   children: string;
   onPress: () => void;
-  tone?: 'black' | 'white' | 'pink';
+  /** Grey is for a second button on white. */
+  tone?: keyof (typeof buttonFill)['glass'];
   disabled?: boolean;
   icon?: IconName;
   /** The black button on a card, 40 high. */
   small?: boolean;
+  theme?: Theme;
 }) {
-  const fill = { black: 'blackGlass', white: color.glass.white, pink: 'pink' }[tone];
-  const ink = tone === 'black' ? color.glass.onInk : color.glass.ink;
-  const corner = small ? radius.glass.black : radius.glass.button;
+  const ink = tone === 'black' ? color[theme].onInk : color[theme].ink;
+  const lilac = theme === 'lilac';
+  const corner = lilac ? radius.lilac.button : small ? radius.glass.black : radius.glass.button;
   return (
     <Press
       corner={corner}
       disabled={disabled}
       hitSlop={small ? 4 : 0}
       onPress={onPress}
-      style={[styles.button, small && styles.smallButton]}
+      style={[
+        styles.button,
+        small && styles.smallButton,
+        lilac && { backgroundColor: buttonFill.lilac[tone] },
+      ]}
     >
-      <Surface fill={fill} corner={corner} />
-      <Text variant={small ? 'label' : 'row'} ink={ink} style={styles.buttonText}>
+      {!lilac && <Surface fill={buttonFill.glass[tone]} corner={corner} />}
+      <Text variant={small ? 'label' : 'row'} theme={theme} ink={ink} style={styles.buttonText}>
         {children}
       </Text>
       {icon && <Icon name={icon} ink={ink} side={small ? 20 : size.icon} />}

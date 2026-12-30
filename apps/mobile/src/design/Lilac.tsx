@@ -15,6 +15,7 @@ import {
   FilterChip,
   Icon,
   ProfilePhoto,
+  Question,
   QuietCard,
   RoundButton,
   Row,
@@ -43,6 +44,7 @@ export function Lilac() {
   const behind = useRef<ComponentRef<typeof View>>(null);
   const [page, setPage] = useState<MainPage>('home');
   const [tab, setTab] = useState('checks');
+  const [asking, setAsking] = useState(false);
   const [day, setDay] = useState('Fri');
   const [chips, setChips] = useState(['Sofas', 'Under ₹50,000', 'Asha Furniture']);
   return (
@@ -131,7 +133,7 @@ export function Lilac() {
             left={<RoundButton icon="arrowLeft" label={t('ui.back')} onPress={none} />}
             right={
               <>
-                <RoundButton icon="share" label="Share" onPress={none} />
+                <RoundButton icon="share" label="Share" onPress={() => setAsking(true)} />
                 <RoundButton icon="more" label="More actions" onPress={none} disabled />
               </>
             }
@@ -204,6 +206,14 @@ export function Lilac() {
           <BottomBar selected={page} onSelect={setPage} />
         </View>
       </BlurTargetProvider>
+      <Question
+        theme="lilac"
+        open={asking}
+        title="Share this sofa?"
+        text="Anyone with the link can see it."
+        safe={{ label: 'Not now', onPress: () => setAsking(false) }}
+        other={{ label: 'Share', onPress: () => setAsking(false) }}
+      />
     </View>
   );
 }

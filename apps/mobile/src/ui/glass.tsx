@@ -42,8 +42,8 @@ export function ProfileHeader({
 }) {
   return (
     <View style={styles.profile}>
-      <Photo source={photo} side={54} corner={18} />
-      <View style={styles.fill}>
+      <Photo source={photo} side={56} corner={18} />
+      <View style={styles.profileName}>
         <Text variant="heading" numberOfLines={1}>
           {name}
         </Text>
@@ -161,7 +161,12 @@ export function SubRow({
     <Press aria-selected={selected} disabled={disabled} onPress={onPress} style={styles.subRow}>
       {selected && <Surface fill="blackGlass" corner={radius.glass.button} />}
       <StatusTile status={{ icon }} />
-      <Text variant="row" ink={selected ? color.glass.onInk : color.glass.ink} style={styles.fill}>
+      <Text
+        variant="row"
+        quiet
+        ink={selected ? color.glass.onInk : color.glass.ink}
+        style={styles.fill}
+      >
         {title}
       </Text>
     </Press>
@@ -330,9 +335,9 @@ export function ActionMessage({
         </Text>
         {pictures}
       </View>
-      <Button small tone="white" onPress={action.onPress}>
-        {action.label}
-      </Button>
+      <Press corner={10} hitSlop={8} onPress={action.onPress} style={styles.actionButton}>
+        <Text variant="label">{action.label}</Text>
+      </Press>
     </View>
   );
 }
@@ -394,7 +399,7 @@ export function MessageField({
         style={styles.send}
       >
         <Surface fill="blackGlass" corner={radius.glass.button} />
-        <Icon name="send" ink={color.glass.onInk} />
+        <Icon name="send" side={20} ink={color.glass.onInk} />
       </Press>
     </View>
   );
@@ -592,6 +597,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   centred: { textAlign: 'center' },
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.button },
+  profileName: { flex: 1, minWidth: 0, gap: 1, paddingLeft: 4 },
   tile: { width: size.tile, height: size.tile, alignItems: 'center', justifyContent: 'center' },
   percent: { letterSpacing: -0.4 },
   expandingRow: {
@@ -600,10 +606,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingVertical: 9,
-    paddingLeft: 9,
+    paddingLeft: 10,
     paddingRight: 18,
   },
-  subPanel: { margin: 6, marginTop: 0, paddingVertical: 8, paddingHorizontal: 6, gap: 8 },
+  subPanel: { margin: 6, marginTop: 8, paddingVertical: 8, paddingHorizontal: 6, gap: 8 },
   subRow: {
     minHeight: size.selectedRow,
     flexDirection: 'row',
@@ -629,11 +635,18 @@ const styles = StyleSheet.create({
   },
   cameraControls: { flexDirection: 'row', justifyContent: 'center', gap: space.button },
   message: { flexDirection: 'row', alignItems: 'flex-end', gap: space.button },
-  bubble: { flex: 1, gap: 6, paddingHorizontal: 14, paddingVertical: 12 },
+  bubble: { flex: 1, gap: 8, paddingHorizontal: 15, paddingVertical: 14 },
   messageTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   messageTime: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   actionMessage: { gap: 14, padding: 14, marginTop: 4 },
   actionTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  actionButton: {
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    backgroundColor: color.glass.white,
+  },
   attachment: {
     minHeight: 37,
     flexDirection: 'row',

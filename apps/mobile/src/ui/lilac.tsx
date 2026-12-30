@@ -17,14 +17,20 @@ interface Action {
 }
 
 /** 56 white circle: back, share, more, add. */
-export function RoundButton({ icon, label, onPress, disabled }: Action) {
+export function RoundButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+  outline,
+}: Action & { outline?: boolean }) {
   return (
     <Press
       aria-label={label}
       corner={PILL}
       disabled={disabled}
       onPress={onPress}
-      style={styles.round}
+      style={[styles.round, outline && styles.outline]}
     >
       <Icon name={icon} ink={color.lilac.ink} />
     </Press>
@@ -83,7 +89,7 @@ export function FilterChip({
       <Text variant="body" theme="lilac">
         {children}
       </Text>
-      <Icon name="close" side={14} ink={color.lilac.label} />
+      <Icon name="close" side={12} ink={color.lilac.label} />
     </Press>
   );
 }
@@ -99,11 +105,13 @@ export function StaggeredFigures({
   second,
   time,
   large = true,
+  divider = color.lilac.divider,
 }: {
   first: Figure;
   second?: Figure;
   time?: string;
   large?: boolean;
+  divider?: string;
 }) {
   const ink = useLabelInk();
   const figure = ({ label, value }: Figure) => (
@@ -111,14 +119,14 @@ export function StaggeredFigures({
       <Text variant="label" theme="lilac" quiet ink={ink}>
         {label}
       </Text>
-      <Text variant={large ? 'number' : 'title'} theme="lilac">
+      <Text variant={large ? 'number' : 'figure'} theme="lilac">
         {value}
       </Text>
     </View>
   );
   return (
     <View style={styles.figures}>
-      <View style={styles.firstFigure}>
+      <View style={[styles.firstFigure, !large && { paddingLeft: 17, paddingTop: 17 }]}>
         {figure(first)}
         {time && (
           <View accessible style={styles.time}>
@@ -131,9 +139,11 @@ export function StaggeredFigures({
       </View>
       {second && (
         <>
-          <View style={[styles.line, { height: 66 }]} />
-          <View style={styles.secondFigure}>{figure(second)}</View>
-          <View style={[styles.line, { height: 124 }]} />
+          <View style={[styles.line, { height: 66, backgroundColor: divider }]} />
+          <View style={[styles.secondFigure, !large && { paddingTop: 66, paddingLeft: 20 }]}>
+            {figure(second)}
+          </View>
+          <View style={[styles.line, { height: 124, backgroundColor: divider }]} />
         </>
       )}
     </View>
@@ -150,18 +160,28 @@ interface CardHead {
 
 function CardTop({ title, text, more, large }: CardHead & { large?: boolean }) {
   return (
-    <View style={styles.cardTop}>
-      <View style={styles.fill}>
+    <View style={[styles.cardTop, large ? styles.largeTop : { paddingLeft: 17 }]}>
+      <View style={[styles.fill, { gap: 6 }]}>
         <Text variant={large ? 'title' : 'heading'} theme="lilac" role="heading">
           {title}
         </Text>
         {text && (
-          <Text theme="lilac" quiet ink={color.lilac.quietOnCard} numberOfLines={2}>
+          <Text
+            variant={large ? 'body' : 'label'}
+            theme="lilac"
+            quiet
+            ink={color.lilac.quietOnCard}
+            numberOfLines={2}
+          >
             {text}
           </Text>
         )}
       </View>
-      {more && <SmallButton icon="more" label={more.label} onPress={more.onPress} />}
+      {more && (
+        <View style={large ? styles.moreLarge : styles.more}>
+          <SmallButton icon="more" label={more.label} onPress={more.onPress} />
+        </View>
+      )}
     </View>
   );
 }
@@ -456,9 +476,7 @@ export function DateHeader({
           </Text>
           <Icon name="down" ink={color.lilac.ink} />
         </Press>
-        <View style={[styles.outline, { borderRadius: PILL }]}>
-          <RoundButton icon="plus" {...add} />
-        </View>
+        <RoundButton icon="plus" outline {...add} />
       </View>
       <View role="radiogroup" aria-label={month} style={styles.tight}>
         {days.map(({ key, weekday, date, label }) => {
@@ -477,7 +495,7 @@ export function DateHeader({
               <Text variant="label" theme="lilac" quiet ink={active ? ink : color.lilac.quiet}>
                 {weekday}
               </Text>
-              <Text variant="heading" theme="lilac" ink={ink}>
+              <Text variant="heading" theme="lilac" quiet={!active} ink={ink}>
                 {date}
               </Text>
             </Press>
@@ -535,7 +553,7 @@ export function EventCard({
     <View style={[styles.featureCard, { backgroundColor: outer }]}>
       <CardTop {...head} />
       <View style={[styles.inner, { backgroundColor: inner }]}>
-        <StaggeredFigures first={first} second={second} time={time} large={false} />
+        <StaggeredFigures first={first} second={second} time={time} large={false} divider={outer} />
         <View style={styles.picture}>{picture}</View>
       </View>
     </View>
@@ -586,18 +604,22 @@ const styles = StyleSheet.create({
   figures: { flexDirection: 'row' },
   firstFigure: {
     minWidth: 80,
-    paddingTop: 16,
+    paddingTop: 18,
     paddingBottom: space.margin,
     paddingLeft: 20,
     paddingRight: 12,
     justifyContent: 'space-between',
   },
-  secondFigure: { paddingTop: 72, paddingBottom: space.margin, paddingHorizontal: 16 },
-  line: { width: 1, backgroundColor: color.lilac.divider },
+  secondFigure: { paddingTop: 75, paddingBottom: space.margin, paddingHorizontal: 14 },
+  line: { width: 1 },
   time: { gap: 4 },
+  largeTop: { paddingTop: 17, paddingBottom: 14 },
+  more: { marginTop: -4 },
+  moreLarge: { marginTop: -9 },
   featureCard: { borderRadius: radius.lilac.card, padding: space.tight, overflow: 'hidden' },
   cardTop: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 12,
     paddingLeft: 20,
     paddingRight: 8,
@@ -606,7 +628,7 @@ const styles = StyleSheet.create({
   },
   inner: {
     flexDirection: 'row',
-    minHeight: 150,
+    minHeight: 146,
     borderRadius: radius.lilac.inner,
     backgroundColor: color.lilac.light,
     overflow: 'hidden',
@@ -618,7 +640,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 7,
     padding: 3,
     paddingRight: 24,
     borderRadius: PILL,
@@ -682,6 +704,7 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: 48,
     minHeight: 64,
+    gap: 3,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: color.lilac.day,
@@ -694,8 +717,8 @@ const styles = StyleSheet.create({
     borderStyle: 'dotted',
     borderColor: color.lilac.dash,
   },
-  hour: { flexDirection: 'row', minWidth: 56 },
-  half: { paddingTop: 12, paddingLeft: 4 },
+  hour: { flexDirection: 'row', minWidth: 56, marginTop: -3 },
+  half: { paddingTop: 25, paddingLeft: 7 },
   quiet: {
     minHeight: 100,
     padding: space.margin,
