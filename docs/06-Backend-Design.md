@@ -1,0 +1,280 @@
+# 6. Backend design
+
+[Index](README.md) · Previous: [Database design](05-Database-Design.md) · Next: [Frontend design](07-Frontend-Design.md)
+
+How the API, workers, calculations and AI steps are built. Table names refer to [Database design](05-Database-Design.md).
+
+## 1. Inside an API module
+
+```text
+modules/previews/
+├── previews.controller.ts    HTTP only: read input, return output
+├── previews.service.ts       Rules and transactions
+├── previews.repository.ts    Database queries
+├── previews.schemas.ts       Input and output shapes
+├── previews.events.ts        Messages it sends
+└── previews.test.ts
+```
+
+| Layer | May do | Must not do |
+| --- | --- | --- |
+| Controller | Validate, call one service | Contain business rules |
+| Service | Apply rules, open transactions | Build SQL or HTTP responses |
+| Repository | Read and write its own tables | Touch another module's tables |
+
+**Order of work on each request:** request ID → rate limit → sign-in → input check → ownership → consent → service → response → log.
+
+## 2. Creating a preview safely
+
+One transaction does all of this:
+
+1. Lock or insert the row in `idempotency_keys`. If it is finished, return the saved response.
+2. Check the adult declaration and `preview_processing` consent.
+3. Check that the photo, space and items belong to the user or are public.
+4. Pick who pays: the shop, if a valid tag was used and its plan has previews left; otherwise the user.
+5. Lock the `credit_accounts` row. Take 1 from `free_balance` if it is above 0, otherwise from `paid_balance`. If both are 0, return `402`.
+6. Insert `credit_entries`, `previews`, `preview_items` and one `outbox_events` row.
+7. Save the response against the idempotency key.
+
+A small publisher sends waiting `outbox_events` to the queue. If the server stops after the commit, the job is still sent later.
+
+## 3. Jobs
+
+| Queue | Job | Worker | Retries |
+| --- | --- | --- | --- |
+| `preview-paid` | Make a preview | Python | 3, then dead-letter |
+| `preview-free` | Make a preview | Python | 3, then dead-letter |
+| `media` | Check a photo, remove location data, make thumbnails | Python | 3 |
+| `matching` | Find similar products | Python | 3 |
+| `general` | Push messages, exports, price updates | TypeScript | 5 |
+| `deletion` | Remove files and rows | TypeScript | Until done, with an alert at 20 hours |
+
+Queues can deliver a job twice, so each job checks the saved state first. A preview worker continues from the last saved attempt, and never makes a fourth.
+
+**Scheduled jobs**
+
+| Job | When |
+| --- | --- |
+| Send due reminders | Every 15 minutes |
+| Recalculate accuracy scores | Daily |
+| Delete expired photos, codes and keys | Hourly |
+| Compare both credit balances with their entries | Daily |
+| Reset free previews | At the start of each month |
+| Mark old prices and stock as out of date | Hourly |
+| Run the weekly accuracy test | Weekly |
+
+## 4. Preview pipeline
+
+```mermaid
+flowchart TD
+  A[Load job] --> B[Photo and safety checks]
+  B -- Not allowed --> X[Decline and return credit]
+  B --> C{Preview method}
+  C -- Firm --> D[Cut out real product photo<br/>set size, angle, light and shadow]
+  C -- Soft --> E[Generate fit and folds]
+  C -- Surface --> F[Find wall or floor<br/>apply colour or pattern]
+  D --> G[Product check]
+  E --> G
+  F --> G
+  G --> H[Person or room check]
+  H -- Fails, tries left --> C
+  H -- Fails, no tries left --> X
+  H -- Passes --> I[List guesses]
+  I --> J[Add visible label and origin data]
+  J --> K[Save and notify]
+```
+
+### 4.1 Accuracy checks
+
+| Check | Measure | Applies to |
+| --- | --- | --- |
+| Colour | CIEDE2000 difference between product and result, after light correction | All |
+| Pattern and logo | Matching image features, plus vision model questions | Clothing, surfaces, decor |
+| Shape | Outline overlap after matching the angle | Firm items |
+| Scale | Item pixels compared with a known length in the photo | Items marked true scale |
+| Identity | Face area must match the original photo | Person previews |
+| Untouched area | Difference outside the edited area | All |
+
+The original face pixels are placed back after generation unless the product covers them, as glasses do. Pass marks live in versioned settings for each group, chosen from the test set in phase 2.
+
+### 4.2 What the AI guessed (FR-04)
+
+The list is built from facts, not by asking a model to describe itself:
+
+- Views missing from `product_media` become "the back was not shown".
+- Facts marked `estimated` or `unknown` are listed by name.
+- Generated areas with no matching part in the product photo are marked "invented".
+
+### 4.3 Origin label (NFR-08)
+
+Every result gets a visible "AI preview" mark, C2PA origin data, and `origin_label_id`. Many messaging apps strip hidden data, so the visible mark is part of the image itself. The export and share functions only use the labelled file.
+
+## 5. Check engine
+
+A pure TypeScript package with no network or database code. Every result has a verdict, the margin, the weakest trust label, reasons and a next step.
+
+### 5.1 Choosing the answer
+
+Let `margin` be the space left after the item and its required gap. Let `error` be the sum of the tolerances of every measurement used.
+
+| Condition | Answer |
+| --- | --- |
+| A needed fact is missing | `unsure` |
+| `margin` is below `-error` | `no` |
+| `margin` is between `-error` and `+error` | `unsure` |
+| `margin` is above `error`, and every fact is measured or confirmed | `yes` |
+| `margin` is above `error`, but a fact is estimated | `unsure` |
+
+**Starting tolerances**, to be replaced by test results:
+
+| Source | Tolerance |
+| --- | --- |
+| Tape measure | 5 mm |
+| Maker's figure | 5 mm |
+| Phone scan | 85 mm |
+
+The phone figure comes from the average error in [one 2017 test](https://www.nomtek.com/blog/getting-a-room-plan-with-arkit) of phones without depth sensors. Phase 7 measures current phones.
+
+### 5.2 Route check: Way Home (FR-24)
+
+The item is treated as a solid box of its packed size, which is the cautious choice. Every segment is tested, and the smallest margin is the tightest point.
+
+| Segment | Test |
+| --- | --- |
+| Door, gate | The item's two shorter sides must fit the opening, trying both ways round |
+| Lift | The box must fit inside in at least one of six straight positions. Diagonal loading gives `unsure` |
+| Straight corridor | The item's shortest usable width must fit |
+| Turn | See the formula below |
+| Stairs, ramp | Width and height are tested. Landings and tilting give `unsure` unless there is ample space |
+
+For a flat item of length `L` turning a right-angled corner between corridors of widths `a` and `b`, the widest item that can pass is:
+
+```latex
+d_{max} = \min_{0 \le \theta \le 90^\circ} \left( a\cos\theta + b\sin\theta - L\sin\theta\cos\theta \right)
+```
+
+The margin is `d_max` minus the item's width. The code tries angles in steps of 0.1°.
+
+### 5.3 Other checks
+
+| Check | Core rule | Needs |
+| --- | --- | --- |
+| Fit | Space minus item minus required air gap, in each direction | Three dimensions of both |
+| Open and Use | Item depth plus open part, then walking space left | `open_depth_mm` or `door_swing_mm` |
+| Parking | Length, width with mirrors, height, and door opening on the driver's side | Exact vehicle variant |
+| Pan and hob | Maker's symbol or magnet test, and a base diameter within the hob maker's range | `induction_ready`, `base_diameter_mm` |
+| Mattress and bed | Length and width within the bed maker's allowance | Both sizes |
+| Right Size | Published size guides for each product type; no verdict, only a range | Household answers |
+| Safety | A list of things to check; no verdict | Product facts and space type |
+
+### 5.4 Real Cost (FR-27)
+
+```text
+total = price
+      + yearly energy × energy price × years
+      + yearly servicing × years
+      + refills each year × refill price × years
+      + loan interest
+      − resale value (only if the user enters one)
+```
+
+For vehicles, yearly energy is distance ÷ efficiency. Every input is shown with its source and can be changed. The result has no verdict.
+
+### 5.5 Quantity for walls and floors (FR-30)
+
+`units = ceil(area × (1 + waste) ÷ coverage per unit)`. The app shows a range using 5% and 15% waste. These are starting values for the user to adjust.
+
+## 6. AI use
+
+### 6.1 One adapter for each job
+
+```ts
+interface ImageMaker {
+  create(input: ImageJob, signal: AbortSignal): Promise<ImageResult>;
+}
+
+interface VisionReader {
+  read<T>(input: VisionJob, schema: Schema<T>, signal: AbortSignal): Promise<T>;
+}
+```
+
+Provider and model names live in settings. A circuit breaker switches to the backup after repeated failures. Every call records model, time and cost in `preview_attempts` or the usage log.
+
+### 6.2 Safe use
+
+- Text found in product photos, links and messages is data. Prompts keep it in a separate, marked section.
+- Every answer must match a schema. One retry is allowed, then the job falls back.
+- Facts read by AI are always saved as `estimated`.
+- The assistant can only search products, read the user's own lists and suggest checks. It can't buy, share, delete or message.
+- Suggested items must exist in `products`; unknown IDs are dropped.
+- Provider contracts must forbid training on user photos.
+
+### 6.3 Shopping assistant (FR-37)
+
+1. The phone turns speech into text and shows it for correction.
+2. A model turns the text into filters, such as group, colour, budget and size.
+3. Normal database search finds products.
+4. A model explains the best matches, using only those records.
+
+## 7. Matching products (FR-01, FR-34, FR-39)
+
+| Step | Method |
+| --- | --- |
+| Exact | QR tag, then GTIN barcode, then brand with model number |
+| Likely | Image similarity within the same group, then label text |
+| Decide | The user picks from up to five candidates |
+
+Price comparison uses exact matches only. Similar items appear under a separate "Similar" heading.
+
+## 8. Credits (FR-42)
+
+| Event | Entry |
+| --- | --- |
+| Month starts | `expiry` for unused free credits, then `monthly_free` of 5. The paid balance is not touched |
+| Pack bought | `pack_purchase`, after checking with the app store. These credits never expire |
+| Preview starts | `preview_reserve` of −1, from the free balance first, then the paid balance |
+| Preview declined, failed or cancelled | `preview_return` of +1, to the balance it came from |
+
+Each account has two balances. `free_balance` holds the monthly allowance, and `paid_balance` holds previews bought in packs. Every entry names its balance in `bucket`.
+
+- A balance and its entry change in the same transaction.
+- The monthly reset sets `external_reference` to the account and month, so running it twice adds nothing.
+- A free preview returned after the month ends is added to the new month's free balance.
+- A store refund lowers only the paid balance. If those credits are already spent, the paid balance goes to zero and the case is flagged.
+
+## 9. Privacy jobs
+
+- **Upload:** location and device data are removed before a photo is used.
+- **Withdrawn consent:** new use stops at once, and queued jobs are cancelled.
+- **Whole Occasion:** if someone withdraws, the shared picture is deleted and must be made again without them.
+- **Deletion:** files first, then rows, following the [database order](05-Database-Design.md#13-keeping-and-deleting-data).
+- **Export:** a private ZIP of the user's data, available for 7 days.
+
+## 10. Testing
+
+| Level | Covers |
+| --- | --- |
+| Unit | All check rules, at the exact limits of every tolerance |
+| Generated cases | Thousands of random boxes and routes, compared with a slow reference method |
+| Integration | API with a real test database, queue and storage |
+| Contract | API responses match the OpenAPI file |
+| Security | Every endpoint tried as another user, and with no sign-in |
+| Accuracy | The preview test set, with human ratings |
+| Load | Festival peak, plus 50% |
+| Failure | AI provider, queue and database stopped on purpose |
+
+Normal test runs use recorded AI answers. Only accuracy tests call paid models.
+
+## 11. Settings
+
+| Setting | Example |
+| --- | --- |
+| `FREE_PREVIEWS_PER_MONTH` | 5 |
+| `PREVIEW_MAX_ATTEMPTS` | 3 |
+| `QUALITY_RULES_VERSION` | 2026.1 |
+| `IMAGE_MODEL_SOFT`, `IMAGE_MODEL_BACKUP` | Provider model names |
+| `VISION_MODEL`, `VISION_MODEL_SMALL` | Provider model names |
+| `DAILY_AI_BUDGET_USD` | Set for each environment |
+| `MEDIA_LINK_SECONDS` | 300 |
+
+Settings are checked at start-up, and the service refuses to start if one is missing.

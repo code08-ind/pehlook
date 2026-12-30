@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+docs/
+dist/
+.next/
+.expo/
+packages/api-client/openapi.json
+packages/api-client/src/schema.ts
+packages/design-system/tokens.css

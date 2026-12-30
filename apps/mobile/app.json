@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Pehlook",
+    "slug": "pehlook",
+    "scheme": "pehlook",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android", "web"],
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": ["expo-router", "expo-font", "expo-splash-screen"]
+  }
+}

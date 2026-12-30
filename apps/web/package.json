@@ -1,0 +1,26 @@
+{
+  "name": "@pehlook/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port 3000",
+    "start": "next start --port 3000",
+    "typecheck": "next typegen && tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/poppins": "6.0.0",
+    "@fontsource/urbanist": "6.0.1",
+    "@pehlook/api-client": "workspace:*",
+    "@pehlook/design-system": "workspace:*",
+    "@pehlook/i18n": "workspace:*",
+    "next": "16.5.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0"
+  }
+}

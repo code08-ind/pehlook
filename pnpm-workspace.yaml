@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+# This script only sends usage analytics.
+allowBuilds:
+  '@scarf/scarf': false

@@ -1,0 +1,65 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--glass-ink);
+  font: var(--type-body);
+}
+
+:lang(hi) {
+  line-height: 1.6;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.opening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+  background: var(--grad-brand);
+}
+
+.opening h1 {
+  font: var(--type-display);
+}
+
+.gallery {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 30px;
+  background: var(--grad-web);
+}
+
+.gallery section {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.gallery h2 {
+  font: var(--type-label);
+}
+
+.gallery-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-web-card);
+  width: 100%;
+}
+
+.gallery-chart {
+  width: min(100%, 640px);
+}

@@ -1,0 +1,119 @@
+:root {
+  --font: 'Urbanist', 'Poppins', sans-serif;
+}
+
+.ph-button,
+.ph-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-button);
+  border: 1px solid var(--glass-white);
+  border-radius: var(--radius-button);
+  corner-shape: squircle;
+  color: var(--glass-ink);
+  background: var(--glass-row);
+  font: var(--type-row);
+  cursor: pointer;
+  transition: transform 120ms;
+}
+.ph-button {
+  padding: 0 24px;
+}
+.ph-button-white {
+  background: var(--glass-white);
+}
+.ph-button-pink {
+  background: var(--grad-pink);
+}
+.ph-icon-button {
+  width: var(--size-web-button);
+  height: var(--size-web-button);
+  padding: 0;
+}
+.ph-button-black,
+.ph-selected {
+  color: var(--glass-on-ink);
+  background: var(--glass-ink);
+  box-shadow: inset 0 0 14px rgb(255 255 255 / 20%);
+}
+.ph-button:active:not(:disabled),
+.ph-icon-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.ph-button:focus-visible,
+.ph-icon-button:focus-visible {
+  outline: 2px solid var(--glass-ink);
+  outline-offset: 2px;
+}
+.ph-button:disabled,
+.ph-icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ph-group {
+  display: flex;
+  gap: var(--space-button);
+}
+.ph-group-down {
+  flex-direction: column;
+}
+
+.ph-card {
+  padding: 20px;
+  border: 1px solid var(--glass-white);
+  border-radius: var(--radius-card);
+  corner-shape: squircle;
+  background: var(--glass-panel);
+}
+
+.ph-logo-line {
+  fill: none;
+  stroke: var(--glass-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ph-logo-ink {
+  fill: var(--glass-ink);
+}
+.ph-logo-light {
+  fill: var(--glass-white);
+}
+
+.ph-chart {
+  position: relative;
+  margin: 0;
+}
+.ph-chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.ph-chart path {
+  fill: none;
+  stroke: var(--chart-peri);
+}
+.ph-chart-line {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ph-chart-hatch {
+  mask-image: linear-gradient(black, transparent);
+}
+
+.ph-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-button,
+  .ph-icon-button {
+    transition: none;
+  }
+}

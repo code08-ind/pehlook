@@ -1,0 +1,401 @@
+# 4. API design
+
+[Index](README.md) · Previous: [Architecture](03-Architecture.md) · Next: [Database design](05-Database-Design.md)
+
+A JSON REST API, used by the mobile app and the website. During development, the OpenAPI 3.1 file generated from the code becomes the exact contract; this document sets its shape and rules.
+
+## 1. Basics
+
+| Topic | Rule |
+| --- | --- |
+| Base address | `https://api.<domain>/v1` (domain not yet bought) |
+| Format | JSON, UTF-8, `camelCase` fields |
+| IDs | UUID strings |
+| Time | ISO 8601 in UTC, such as `2026-12-27T10:15:00Z` |
+| Money | Whole paise, such as `"pricePaise": 2999900` for ₹29,999 |
+| Length | Whole millimetres, such as `"widthMm": 2100` |
+| Language | `Accept-Language: hi-IN` for messages |
+| Tracing | Every response has `X-Request-Id` |
+
+## 2. Sign-in and access
+
+- Access tokens last 15 minutes and go in `Authorization: Bearer <token>`.
+- Refresh tokens last 30 days and change on every use. Reusing an old one signs out that whole token family.
+- The website keeps its refresh token in a secure, HTTP-only cookie.
+
+| Access | Who |
+| --- | --- |
+| Public | Anyone |
+| User | A signed-in adult |
+| Shop | A member of that shop |
+| Link | Anyone holding a valid private link |
+| Staff | Pehlook staff with two-step sign-in |
+| Reviewer, Support, Admin | Staff with that role. An Admin can do everything the other two can |
+
+Asking for something that belongs to another user returns `404`, so the API never confirms that it exists.
+
+## 3. Common behaviour
+
+**Safe retries.** Requests marked † need an `Idempotency-Key` header with a UUID. The same key and body return the first result for 24 hours. The same key with a different body returns `409`.
+
+**Lists.** Use `?limit=20&cursor=...`, with a maximum limit of 100.
+
+```json
+{ "items": [], "nextCursor": null }
+```
+
+**Errors.** All use the `application/problem+json` format.
+
+```json
+{
+  "type": "https://docs.<domain>/errors/photo-too-dark",
+  "title": "The photo is too dark",
+  "status": 422,
+  "code": "PHOTO_TOO_DARK",
+  "detail": "Move closer to a window or turn on a light.",
+  "requestId": "0193f0c2-7a51-7cc0-9d57-1f0a5b1d2e3f"
+}
+```
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | A field is missing or wrong |
+| 401 | `SIGN_IN_REQUIRED` | No valid token |
+| 402 | `NO_CREDITS` | No previews left |
+| 403 | `CONSENT_REQUIRED` | The needed consent is missing |
+| 403 | `ADULTS_ONLY` | Adult declaration is missing |
+| 404 | `NOT_FOUND` | Missing, or not yours |
+| 409 | `IDEMPOTENCY_CONFLICT` | Same key, different body |
+| 409 | `WRONG_STATE` | Not allowed in the current state |
+| 410 | `LINK_EXPIRED` | The private link has ended |
+| 422 | `PHOTO_TOO_DARK`, `PHOTO_BLURRED`, `PHOTO_CROPPED` | Photo problem the user can fix |
+| 422 | `PHOTO_NOT_ALLOWED` | Fails the safety rules |
+| 429 | `TOO_MANY_REQUESTS` | Wait for `Retry-After` seconds |
+| 503 | `PREVIEWS_PAUSED` | AI providers are unavailable |
+
+**Rate limits (proposed)**
+
+| Action | Limit |
+| --- | --- |
+| Sign-in code | 3 per email address every 15 minutes, 10 per network address an hour |
+| Code attempts | 5 per code |
+| Previews | 10 a minute per user |
+| Votes | 20 a minute per network address |
+| Everything else | 120 a minute per user |
+
+## 4. Endpoints
+
+### 4.1 Account and data (FR-40, FR-41)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /auth/otp` | Send a 6-digit code by email | Public |
+| `POST /auth/otp/verify` | Check the code and sign in | Public |
+| `POST /auth/social` | Sign in with Apple or Google | Public |
+| `POST /auth/refresh` | Get new tokens | Public |
+| `POST /auth/logout` | Sign out this or every device | User |
+| `GET /me` | Read the account and profile | User |
+| `PATCH /me` | Change profile, language or adult declaration | User |
+| `PUT /me/devices/{deviceId}` | Save a push token | User |
+| `GET /me/consents` | List consents | User |
+| `PUT /me/consents/{purpose}` | Give consent | User |
+| `DELETE /me/consents/{purpose}` | Withdraw consent | User |
+| `POST /feedback` | Send a rating, a comment and an optional screenshot | User |
+| `POST /me/data-requests` † | Ask for an export or account deletion | User |
+| `GET /me/data-requests/{id}` | Check its progress | User |
+
+### 4.2 Photos (FR-02)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /media` † | Get a private upload link | User, Shop |
+| `POST /media/{id}/complete` | Confirm the upload and start checks | User, Shop |
+| `GET /media/{id}` | Get status and a 5-minute view link | User, Shop |
+| `DELETE /media/{id}` | Delete the photo | User, Shop |
+
+### 4.3 Scans and products (FR-01, FR-21, FR-34, FR-38, FR-39)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /scans` † | Scan by QR, barcode, photo or link | User |
+| `GET /scans` | Store history, by shop or date | User |
+| `GET /scans/{id}` | Read matching status and candidates | User |
+| `DELETE /scans/{id}` | Remove a scan from history | User |
+| `POST /scans/{id}/confirm` | Choose a candidate or save a new item | User |
+| `GET /tags/{code}` | Open a shop QR tag | Public |
+| `POST /products` † | Save Any Item | User |
+| `GET /products/{id}` | Read a product, its variants and facts | User |
+| `PATCH /products/{id}/facts` | Correct or add facts to your own item | User |
+| `GET /products/{id}/offers` | Compare shops, prices and stock | User |
+| `GET /products/{id}/similar` | Find matches for a set | User |
+
+### 4.4 Spaces and owned items (FR-06, FR-22, FR-31, FR-35)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `GET /spaces` | List spaces | User, Shop |
+| `POST /spaces` † | Add a space | User, Shop |
+| `GET /spaces/{id}` | Read a space with its measurements | User, Shop |
+| `PATCH /spaces/{id}` | Rename or change the photo | User, Shop |
+| `DELETE /spaces/{id}` | Delete a space | User, Shop |
+| `PUT /spaces/{id}/measurements` | Replace all measurements | User, Shop |
+| `PUT /spaces/{id}/route` | Replace doors, turns, stairs and lifts | User, Shop |
+| `GET /spaces/{id}/layouts` | List layouts | User, Shop |
+| `POST /spaces/{id}/layouts` † | Save a layout | User, Shop |
+| `PATCH /layouts/{id}` | Change a layout | User, Shop |
+| `DELETE /layouts/{id}` | Delete a layout | User, Shop |
+| `GET /owned-items` | List owned items | User |
+| `POST /owned-items` † | Add an owned item, bill or warranty | User |
+| `PATCH /owned-items/{id}` | Change an owned item | User |
+| `DELETE /owned-items/{id}` | Delete an owned item | User |
+
+### 4.5 Previews (FR-03, FR-04, FR-11 to FR-16, FR-19, FR-20, FR-30, FR-32, FR-33, FR-36)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /previews` † | Start a preview | User |
+| `GET /previews` | List previews | User |
+| `GET /previews/{id}` | Read status, result, labels and guesses | User |
+| `POST /previews/{id}/cancel` | Stop a queued preview | User |
+| `DELETE /previews/{id}` | Delete a preview | User |
+| `POST /previews/{id}/participants` † | Invite adults to a Whole Occasion | User |
+| `GET /invites/{token}` | See what is being asked | Link |
+| `POST /invites/{token}/respond` | Approve with a photo, or refuse | User and Link |
+| `DELETE /previews/{id}/participants/me` | Withdraw from the picture | User |
+| `GET /products/{id}/ar-model` | Get a 3D model for live AR, if one exists | User |
+
+### 4.6 Checks (FR-23 to FR-29)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /checks` † | Run a check | User |
+| `GET /checks/{id}` | Read a saved check | User |
+| `GET /check-rules` | Download the current offline rules | User |
+
+`kind` is `fit`, `route`, `open_use`, `parking`, `compatibility`, `right_size`, `real_cost` or `safety`.
+
+### 4.7 Decisions (FR-05 to FR-09)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /comparisons` | Compare two to four previews or products | User |
+| `GET /lists` | See lists | User |
+| `POST /lists` † | Create a list or kit | User |
+| `GET /lists/{id}` | See items, total and warnings | User |
+| `PATCH /lists/{id}` | Rename or change the budget | User |
+| `DELETE /lists/{id}` | Delete a list | User |
+| `PUT /lists/{id}/items/{variantId}` | Add or change an item | User |
+| `DELETE /lists/{id}/items/{variantId}` | Remove an item | User |
+| `POST /polls` † | Create a Family Verdict link | User |
+| `GET /polls/{id}` | Owner sees results | User |
+| `POST /polls/{id}/close` | End voting | User |
+| `GET /vote/{token}` | Open the poll, without results | Link |
+| `POST /vote/{token}` | Vote, then see results | Link |
+| `POST /gift-requests` † | Ask for private preferences | User |
+| `GET /gift-requests/{id}` | Sender reads the answers | User |
+| `DELETE /gift-requests/{id}` | Delete the request and its answers | User |
+| `GET /gift/{token}` | See what is being asked | Link |
+| `POST /gift/{token}` | Share sizes and colours | Link |
+| `POST /reality-checks` † | Submit a Reality Check | User |
+| `GET /accuracy-scores` | Read public accuracy scores | Public |
+
+### 4.8 Shops (FR-10, FR-38)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /shops` † | Register a shop | User |
+| `GET /shops/nearby` | Find partner shops | User |
+| `GET /shops/{id}` | Read a public shop profile | Public |
+| `PATCH /shops/{id}` | Change shop details | Shop |
+| `GET /shops/{id}/offers` | List its items | Shop |
+| `POST /shops/{id}/offers` † | Publish an item | Shop |
+| `PATCH /shops/{id}/offers/{offerId}` | Change price or stock | Shop |
+| `DELETE /shops/{id}/offers/{offerId}` | Archive an item | Shop |
+| `POST /shops/{id}/offers/{offerId}/tag` | Make a printable QR tag | Shop |
+| `GET /shops/{id}/insights` | See totals only | Shop |
+
+Insights hide any number based on fewer than 10 shoppers.
+
+### 4.9 Advice and billing (FR-17, FR-18, FR-37, FR-42)
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `GET /suggestions` | Matching items or style ideas, with reasons | User |
+| `DELETE /suggestions/profile` | Reset style learning | User |
+| `POST /assistant/threads` † | Start a conversation | User |
+| `POST /assistant/threads/{id}/messages` † | Ask in text or transcribed speech | User |
+| `DELETE /assistant/threads/{id}` | Delete a conversation | User |
+| `GET /credits` | See `freeLeft`, `paidLeft`, the date free previews reset, and history | User, Shop |
+| `POST /credits/store-purchases` † | Confirm an app-store purchase | User |
+| `POST /shops/{id}/subscription` † | Start or change a shop plan | Shop |
+
+### 4.10 Safety, staff and system
+
+| Method and path | Does | Access |
+| --- | --- | --- |
+| `POST /reports` † | Report a preview, item, shop or poll | User, Link |
+| `GET /staff/reports` | Review reports | Staff |
+| `POST /staff/reports/{id}/resolve` | Act on a report | Staff |
+| `POST /staff/shops/{id}/verify` | Verify or suspend a shop | Staff |
+| `GET /staff/users`, `GET /staff/users/{id}` | Find an account by email or ID, without photos | Support |
+| `POST /staff/users/{id}/status` | Pause or restore an account, with a reason | Support |
+| `POST /staff/users/{id}/credits` † | Add or return previews, with a reason | Support |
+| `GET /staff/data-requests` | Watch export and deletion jobs | Support |
+| `GET /staff/feedback` | Read app feedback | Support |
+| `GET /staff/products`, `PATCH /staff/products/{id}` | Correct shared product facts and barcodes | Reviewer |
+| `PUT /staff/prices` | Set preview pack and shop plan prices | Admin |
+| `GET /staff/audit-events` | Read the activity log | Admin |
+| `PUT /staff/switches/{name}` | Pause previews or a product group | Admin |
+| `GET /staff/members`, `PUT /staff/members/{id}` | Manage staff access | Admin |
+| `POST /webhooks/app-store` | Apple purchase and refund news | Signed |
+| `POST /webhooks/google-play` | Google purchase and refund news | Signed |
+| `POST /webhooks/shop-billing` | Shop payment news | Signed |
+| `GET /health` | Is the service running? | Public |
+
+Webhooks check the sender's signature, save the event ID and ignore repeats.
+
+## 5. Key examples
+
+### 5.1 Upload a photo
+
+`POST /media`
+
+```json
+{ "kind": "person", "mimeType": "image/jpeg", "byteSize": 2841120 }
+```
+
+`201 Created`
+
+```json
+{
+  "id": "0193f0c2-1111-7000-8000-000000000001",
+  "status": "pending",
+  "upload": {
+    "url": "https://uploads.example/...",
+    "fields": { "key": "..." },
+    "expiresAt": "2026-12-27T10:20:00Z"
+  }
+}
+```
+
+Accepts JPEG, PNG, WebP and HEIC up to 15 MB. The upload goes straight to storage, then the app calls `complete`.
+
+### 5.2 Start a preview
+
+`POST /previews`
+
+```json
+{
+  "kind": "space",
+  "subjectMediaId": null,
+  "spaceId": "0193f0c2-2222-7000-8000-000000000002",
+  "items": [
+    { "variantId": "0193f0c2-3333-7000-8000-000000000003", "placement": { "x": 0.42, "y": 0.71 } }
+  ],
+  "options": { "light": "warm_evening", "quality": "standard" },
+  "sponsorTag": "PLK7Q2M9XA4T"
+}
+```
+
+`202 Accepted`
+
+```json
+{
+  "id": "0193f0c2-4444-7000-8000-000000000004",
+  "status": "queued",
+  "pollAfterMs": 2000,
+  "creditsLeft": 4
+}
+```
+
+`creditsLeft` is free and paid previews added together.
+
+| `kind` | Needs | Used for |
+| --- | --- | --- |
+| `person` | `subjectMediaId` | Clothes, jewellery, glasses, shoes, bags |
+| `space` | `spaceId` | Furniture, kitchen, decor, appliances, vehicles, people in the room |
+| `fabric` | `subjectMediaId`, `options.garment` | Fabric to Finished |
+| `outfit` | `subjectMediaId`, 2 to 6 items | Complete outfits |
+| `occasion` | Approved participants | Whole Occasion |
+| `redesign` | `subjectMediaId`, one jewellery item | Old Gold, New Design |
+| `ageing` | One item, `options.years` | Three Years Later |
+| `surface` | `spaceId` | Paint, tiles, wallpaper |
+
+An `occasion` preview waits as `queued` until every invited adult has answered.
+
+### 5.3 Read a preview
+
+`GET /previews/{id}`
+
+```json
+{
+  "id": "0193f0c2-4444-7000-8000-000000000004",
+  "status": "ready",
+  "isAiGenerated": true,
+  "image": { "url": "https://media.example/...", "expiresAt": "2026-12-27T10:25:00Z" },
+  "items": [
+    {
+      "variantId": "0193f0c2-3333-7000-8000-000000000003",
+      "trueScale": true,
+      "dimensions": {
+        "widthMm": { "value": 2100, "trust": "confirmed", "source": "maker" }
+      }
+    }
+  ],
+  "guesses": [
+    { "part": "sofa back", "kind": "invented", "note": "The product photo did not show the back." }
+  ],
+  "notices": ["COLOUR_MAY_DIFFER"],
+  "accuracy": { "group": "furniture", "matchRate": null, "sampleSize": 0 }
+}
+```
+
+A declined preview returns `"status": "declined"`, a `declineReason` and `"creditReturned": true`.
+
+### 5.4 Run a check
+
+`POST /checks`
+
+```json
+{
+  "kind": "route",
+  "variantId": "0193f0c2-3333-7000-8000-000000000003",
+  "spaceId": "0193f0c2-2222-7000-8000-000000000002"
+}
+```
+
+`201 Created`
+
+```json
+{
+  "id": "0193f0c2-5555-7000-8000-000000000005",
+  "kind": "route",
+  "verdict": "unsure",
+  "weakestTrust": "estimated",
+  "marginMm": 14,
+  "tightestPoint": { "kind": "door", "position": 2 },
+  "reasons": ["The bedroom door width comes from a phone scan."],
+  "nextStep": { "action": "measure", "target": "route.2.widthMm" },
+  "rulesVersion": "2026.1"
+}
+```
+
+### 5.5 Vote
+
+`POST /vote/{token}`
+
+```json
+{
+  "optionId": "0193f0c2-6666-7000-8000-000000000006",
+  "voterName": "Dadi",
+  "comment": "The green one is better."
+}
+```
+
+The response shows the results. The browser keeps a random voter key in a cookie, so one browser votes once. This limits repeat votes but can't fully prevent them.
+
+## 6. Changes to the API
+
+- New optional fields and endpoints can be added to `/v1` at any time. Apps must ignore fields they don't know.
+- Removing or changing a field needs `/v2`, with `/v1` kept for at least six months.
+- The app sends `X-App-Version`. Unsupported versions get `426 Upgrade Required`.
