@@ -3,6 +3,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(55);
+-- Whoever other tests left behind is gone until the rollback.
+delete from auth.users;
+truncate public.users, public.shops, public.products, public.rate_limits cascade;
 
 -- Short names for the people and things below.
 create function pg_temp.n(n int) returns uuid language sql immutable

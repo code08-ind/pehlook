@@ -1,5 +1,13 @@
 import { assert, assertEquals } from '@std/assert';
-import { handle, ProblemError, readJson } from '../_shared/http.ts';
+import { handle, type Method, open, ProblemError, readJson } from '../_shared/http.ts';
+
+/** The same methods at the function's own address and below it, open to anyone. */
+const anyone = (methods: Partial<Record<Method, (req: Request) => unknown>>) => {
+  const all = Object.fromEntries(
+    Object.entries(methods).map(([method, run]) => [method, open(({ req }) => run(req))]),
+  );
+  return handle('test', { '/': all, '/:token': all });
+};
 
 /** Runs a request and returns the answer with everything it logged. */
 async function run(req: Request, work: (req: Request) => unknown) {
@@ -7,7 +15,7 @@ async function run(req: Request, work: (req: Request) => unknown) {
   const lines: string[] = [];
   console.error = console.log = (line: string) => void lines.push(line);
   try {
-    const res = await handle('test', { GET: work, POST: work })(req);
+    const res = await anyone({ GET: work, POST: work })(req);
     return { res, logs: lines.join('\n') };
   } finally {
     Object.assign(console, { error, log });

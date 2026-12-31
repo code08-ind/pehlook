@@ -43,6 +43,8 @@
   "errors.INVALID_REQUEST": "Something in the request is missing or wrong",
   "errors.SIGN_IN_REQUIRED": "Please sign in",
   "errors.FORBIDDEN": "You can't do that",
+  "errors.ADULTS_ONLY": "Pehlook is for people aged 18 or over",
+  "errors.ACCOUNT_PAUSED": "Your account is paused. Please write to us",
   "errors.NOT_FOUND": "We couldn't find that",
   "errors.TOO_MANY_REQUESTS": "Too many tries. Please wait",
   "errors.SERVER_ERROR": "Something went wrong. Please try again"

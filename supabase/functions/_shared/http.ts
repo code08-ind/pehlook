@@ -1,8 +1,12 @@
+import type { ZodType } from 'zod';
+
 /** Titles for logs and developers. The apps show their own words for each code. */
 const PROBLEMS = {
   INVALID_REQUEST: [400, 'Something in the request is missing or wrong'],
   SIGN_IN_REQUIRED: [401, 'Sign in first'],
   FORBIDDEN: [403, 'Not allowed'],
+  ADULTS_ONLY: [403, 'Declare that you are an adult first'],
+  ACCOUNT_PAUSED: [403, 'This account is paused'],
   NOT_FOUND: [404, 'Not found'],
   WRONG_METHOD: [405, 'Wrong method'],
   TOO_MANY_REQUESTS: [429, 'Too many tries'],
@@ -12,7 +16,11 @@ export type ProblemCode = keyof typeof PROBLEMS;
 
 /** Throw this to send an error. Anything else thrown becomes SERVER_ERROR and is logged. */
 export class ProblemError extends Error {
-  constructor(readonly code: ProblemCode) {
+  constructor(
+    readonly code: ProblemCode,
+    /** Seconds until it may work again. */
+    readonly retryAfter?: number,
+  ) {
     super(code);
   }
 }
@@ -24,6 +32,13 @@ export async function readJson(req: Request): Promise<unknown> {
   } catch {
     throw new ProblemError('INVALID_REQUEST');
   }
+}
+
+/** Reads a JSON body of a known shape. What is wrong with it is not said, because it repeats the input. */
+export async function readBody<T>(req: Request, shape: ZodType<T>): Promise<T> {
+  const { success, data } = shape.safeParse(await readJson(req));
+  if (!success) throw new ProblemError('INVALID_REQUEST');
+  return data;
 }
 
 /**
@@ -51,20 +66,53 @@ const CORS = {
   'Access-Control-Expose-Headers': 'x-request-id, retry-after',
 };
 
-type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-type Run = (req: Request) => unknown;
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface Call {
+  req: Request;
+  /** The parts of the address named in the route, such as `id` in `/devices/:id`. */
+  params: Record<string, string>;
+}
+
+/** Who may call, and what then happens. Made by `open` here, or by `account` and `adult` in auth.ts. */
+export interface Route {
+  answer: (call: Call) => unknown;
+}
+
+/** For anyone, signed in or not. */
+export const open = (run: (call: Call) => unknown): Route => ({ answer: run });
+
+/** Each address after the function's name, and the methods it has. */
+export type Routes = Record<string, Partial<Record<Method, Route>>>;
+
+function find(routes: Routes, name: string, req: Request) {
+  const parts = new URL(req.url).pathname.split('/').filter(Boolean);
+  if (parts[0] === name) parts.shift();
+  for (const [path, methods] of Object.entries(routes)) {
+    const wanted = path.split('/').filter(Boolean);
+    if (wanted.length !== parts.length) continue;
+    const params: Record<string, string> = {};
+    const same = wanted.every((part, i) => {
+      if (!part.startsWith(':')) return part === parts[i];
+      params[part.slice(1)] = parts[i]!;
+      return true;
+    });
+    if (same) return { methods, params };
+  }
+}
 
 /**
- * Wraps a function: request ID, CORS, method check, JSON answers and problem+json errors.
+ * Wraps a function: request ID, CORS, address and method check, JSON answers and problem+json errors.
  * It logs the function's name, never the address, because private links carry secrets in theirs.
  */
-export function handle(name: string, methods: Partial<Record<Method, Run>>) {
-  const allowed = [...Object.keys(methods), 'OPTIONS'].join(', ');
-
+export function handle(name: string, routes: Routes) {
   return async (req: Request): Promise<Response> => {
     const requestId = crypto.randomUUID();
     const started = performance.now();
     const headers = { ...CORS, 'Cache-Control': 'no-store', 'X-Request-Id': requestId };
+    const found = find(routes, name, req);
+    const methods = found?.methods ?? {};
+    const allowed = [...Object.keys(methods), 'OPTIONS'].join(', ');
 
     if (req.method === 'OPTIONS') {
       return new Response(null, {
@@ -75,9 +123,10 @@ export function handle(name: string, methods: Partial<Record<Method, Run>>) {
 
     let res: Response;
     try {
-      const run = Object.hasOwn(methods, req.method) ? methods[req.method as Method] : undefined;
-      if (!run) throw new ProblemError('WRONG_METHOD');
-      res = Response.json(await run(req), { headers });
+      if (!found) throw new ProblemError('NOT_FOUND');
+      const route = Object.hasOwn(methods, req.method) ? methods[req.method as Method] : undefined;
+      if (!route) throw new ProblemError('WRONG_METHOD');
+      res = Response.json(await route.answer({ req, params: found.params }), { headers });
     } catch (error) {
       const code = error instanceof ProblemError ? error.code : 'SERVER_ERROR';
       if (code === 'SERVER_ERROR') {
@@ -90,6 +139,8 @@ export function handle(name: string, methods: Partial<Record<Method, Run>>) {
           ...headers,
           'Content-Type': 'application/problem+json',
           ...(code === 'WRONG_METHOD' && { Allow: allowed }),
+          ...(error instanceof ProblemError &&
+            error.retryAfter && { 'Retry-After': String(error.retryAfter) }),
         },
       });
     }

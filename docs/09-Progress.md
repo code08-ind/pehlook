@@ -4,7 +4,7 @@
 
 **Last updated:** 1 January 2027
 **Current phase:** 3, Core backend, on the local Supabase. Phases 0 and 1 still have tasks that wait for people or accounts
-**Next tasks:** P3-02 (sign-in). Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
+**Next tasks:** P3-03 (consent). P3-02 has Google and Apple switched off until their accounts exist. Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
 
 These phases are the order of building, not separate releases. Users get one complete launch in phase 11.
 
@@ -113,7 +113,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | ID | Task | Needs | Done when | Status |
 | --- | --- | --- | --- | --- |
 | P3-01 | Apply the database schema | P1-05 | Migration and rule tests pass | In review |
-| P3-02 | Build sign-in, sessions and adult check (FR-40) | P3-01 | Security tests pass | Not started |
+| P3-02 | Build sign-in, sessions and adult check (FR-40) | P3-01 | Security tests pass | In review |
 | P3-03 | Build consent records (FR-40) | P3-02 | Withdrawal stops new use at once | Not started |
 | P3-04 | Build private photo upload (FR-02) | P3-02 | Location data is removed and links expire | Not started |
 | P3-05 | Build products, facts and scans (FR-01, FR-21) | P3-01 | QR, barcode, photo and manual paths work | Not started |
@@ -308,6 +308,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Decision |
 | --- | --- |
+| 1 Jan 2027 | Proposed, for the product owner to confirm: sign-in codes have 8 digits, because Supabase can't stop after 5 wrong tries for one code |
 | 1 Jan 2027 | Phase 3 starts before staging (P1-05) exists, on the local Supabase, as the product owner agreed. Phase 2 waits for the lawyer (P0-05) |
 | 31 Dec 2026 | The virtual phone is not used while building, as in Haikya and Sambhal. It runs once, in phase 9 (P9-01), when the whole app is complete. Until then screens are tested in Chrome, and what only a phone can show is listed under phase 9 |
 | 31 Dec 2026 | GitHub runs what Sambhal's does: the quick checks on every push, and from phase 3 a second job with the database and function tests against a local Supabase. Browser journeys stay on the Mac, before each push and at the end of a phase |
@@ -337,6 +338,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
+| 1 Jan 2027 | P3-02: sign-in with an email code in both languages, no passwords, sessions that end at once, the adult declaration, and `GET` and `PATCH /me`. 12 live security tests and 17 database tests |
 | 1 Jan 2027 | P3-01: the 48 designed tables are a migration, closed to the apps, with 70 database tests (`pnpm db:test`) and a GitHub job for them. Corrected two gaps in the design: a phone scan or typed number could be saved as `confirmed`, which allows a wrong `yes`, and doors and corridors did not record how they were measured |
 | 31 Dec 2026 | Reviewed phase 1 with the three agents and fixed what they found: see [the report](reports/phase-1.md). The virtual phone now waits for phase 9 |
 | 30 Dec 2026 | P1-06: built the Lilac and Glass parts for the app and the R4 parts for the website, with one icon family, every state in UI/UX section 9.5, and a page showing them all (`/design/lilac`, `/design/glass` and `/design/camera` in the app, `/design` on the website). Checked in Chrome and on the virtual Android phone, which showed that charts did not redraw when the range moved; fixed. Added pop-up questions and the before and after slider. Rebuilt four reference screens (R1 home and calendar, R2 tasks and chat) and measured them against the pictures: every item starts within 2 units, apart from those moved by the spacing rules, which the test lists. This corrected several text sizes in the design doc. The test runs with `pnpm test:e2e`. Then added R1 detail and R2 call to that test, with flat colours checked on the Lilac calendar and detail screens. Rebuilt the R4 dashboard (`/design/dashboard` on the website, development only) and measured it once by hand: text within 2 units and colours within 3 per channel, except the small words on course cards, which are 14 like other labels and sit about 4 off. R3 is tilted in its picture, so it was compared by eye only (`/design/r3-chart`). R5 shows the same parts as R3 and R4, so it was not rebuilt. **Left:** real product pictures, and a check by someone else |

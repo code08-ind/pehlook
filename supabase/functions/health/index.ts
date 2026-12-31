@@ -1,3 +1,7 @@
-import { handle } from '../_shared/http.ts';
+import { handle, open } from '../_shared/http.ts';
 
-Deno.serve(handle('health', { GET: () => ({ status: 'ok', time: new Date().toISOString() }) }));
+Deno.serve(
+  handle('health', {
+    '/': { GET: open(() => ({ status: 'ok', time: new Date().toISOString() })) },
+  }),
+);

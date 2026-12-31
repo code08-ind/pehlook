@@ -21,12 +21,15 @@ A JSON REST API, used by the mobile app and the website. Each function is named 
 ## 2. Sign-in and access
 
 - Access tokens last 15 minutes and go in `Authorization: Bearer <token>`.
-- Refresh tokens last 30 days and change on every use. Reusing an old one signs out that whole token family.
+- Refresh tokens last 30 days and change on every use. Using an old one again after 10 seconds signs out that whole token family, and our own functions refuse its access token at once.
+- There are no passwords. The database empties any password the sign-in service would save, and an address counts only after its code was used.
+- Every request also checks that the sign-in still exists, so signing out, pausing or deleting an account works at once, not after 15 minutes.
 - Supabase Auth issues and renews both tokens. The phone keeps them in Keychain or Keystore. The website keeps them in `sessionStorage`, so closing the tab signs out.
 
 | Access | Who |
 | --- | --- |
 | Public | Anyone |
+| Account | Signed in, but the adult declaration may be missing |
 | User | A signed-in adult |
 | Shop | A member of that shop |
 | Link | Anyone holding a valid private link |
@@ -65,6 +68,7 @@ Asking for something that belongs to another user returns `404`, so the API neve
 | 402 | `NO_CREDITS` | No previews left |
 | 403 | `CONSENT_REQUIRED` | The needed consent is missing |
 | 403 | `ADULTS_ONLY` | Adult declaration is missing |
+| 403 | `ACCOUNT_PAUSED` | Staff paused the account |
 | 404 | `NOT_FOUND` | Missing, or not yours |
 | 405 | `WRONG_METHOD` | The address exists, but not for this method |
 | 409 | `IDEMPOTENCY_CONFLICT` | Same key, different body |
@@ -79,11 +83,13 @@ Asking for something that belongs to another user returns `404`, so the API neve
 
 | Action | Limit |
 | --- | --- |
-| Sign-in code | 3 per email address every 15 minutes, 10 per network address an hour |
-| Code attempts | 5 per code |
+| Sign-in code | 1 a minute per email address, 30 every 5 minutes per network address |
+| Code attempts | 30 every 5 minutes per network address. Codes have 8 digits and work once, for 10 minutes |
 | Previews | 10 a minute per user |
 | Votes | 20 a minute per network address |
 | Everything else | 120 a minute per user |
+
+Supabase Auth counts the first two, and can't count tries for each code or codes for each quarter of an hour. Eight digits in place of six make guessing 100 times harder to make up for it. The local settings are looser, because all tests come from one address. Staging and production must set: confirm email on, 60 seconds between emails, 8 digits, 600 seconds, 30 sign-ins and 30 code checks every 5 minutes, sessions ending after 30 days without use, and the email text in `supabase/templates`. Add a captcha (Turnstile) before launch.
 
 ## 4. Endpoints
 
@@ -93,8 +99,8 @@ Supabase Auth handles email codes, Google, Apple, token renewal and sign-out, so
 
 | Method and path | Does | Access |
 | --- | --- | --- |
-| `GET /me` | Read the account and profile | User |
-| `PATCH /me` | Change profile, language or adult declaration | User |
+| `GET /me` | Read the account and profile | Account |
+| `PATCH /me` | Change name, language, profile or adult declaration. Only what is named changes, and both return the whole account | Account |
 | `PUT /me/devices/{deviceId}` | Save a push token | User |
 | `GET /me/consents` | List consents | User |
 | `PUT /me/consents/{purpose}` | Give consent | User |
@@ -102,6 +108,24 @@ Supabase Auth handles email codes, Google, Apple, token renewal and sign-out, so
 | `POST /feedback` | Send a rating, a comment and an optional screenshot | User |
 | `POST /me/data-requests` † | Ask for an export or account deletion | User |
 | `GET /me/data-requests/{id}` | Check its progress | User |
+
+```json
+{
+  "id": "0193f0c2-5555-7000-8000-000000000005",
+  "email": "asha@example.com",
+  "displayName": "Asha",
+  "locale": "hi-IN",
+  "adult": true,
+  "profile": {
+    "heightMm": 1620,
+    "householdSize": 4,
+    "sizes": { "shirt": "M" },
+    "stylePreferences": { "colours": ["blue"] }
+  }
+}
+```
+
+`adult` can only be changed to `true`. The first date is kept.
 
 ### 4.2 Photos (FR-02)
 

@@ -24,6 +24,8 @@ supabase/functions/
 | Service | Apply rules | Build SQL or HTTP responses |
 | Repository | Read and write its own tables | Touch another module's tables |
 
+**Who may call.** Each address is made with `open`, `account` or `adult`, so a function can't be written without saying who may call it. `account` is for a signed-in person who may not have declared their age yet.
+
 **Order of work on each request:** request ID → rate limit → sign-in → input check → ownership → consent → service → response → log.
 
 ## 2. Creating a preview safely
@@ -258,7 +260,7 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 | --- | --- |
 | Unit | All check rules, at the exact limits of every tolerance |
 | Generated cases | Thousands of random boxes and routes, compared with a slow reference method |
-| Integration | Functions with a local Supabase |
+| Integration | Functions with a local Supabase, in `supabase/functions/tests/live`. Part of `pnpm db:test` |
 | Contract | Function answers match the shapes in `packages/shared` |
 | Security | Every endpoint tried as another user, and with no sign-in |
 | Accuracy | The preview test set, with human ratings |

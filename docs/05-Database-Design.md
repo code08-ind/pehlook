@@ -695,10 +695,17 @@ CREATE TABLE outbox_events (
 CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE published_at IS NULL;
 ```
 
+**Added by later migrations**
+
+| Migration | Adds |
+| --- | --- |
+| `20270102100000_sign_in.sql` | `rate_limits`, which counts requests and is emptied hourly. `users` and `user_profiles` rows appear by themselves when an email address is proven, and follow a changed address. `signed_in` tells a function who a token belongs to now, `take_turn` counts a request, and `save_me` changes an account |
+
 ## 11. Rules the database enforces
 
 | Rule | How |
 | --- | --- |
+| Nobody has a password | Trigger on `auth.users` that empties it |
 | No `yes` from weak evidence | `checks` constraint on `weakest_trust` |
 | AI, phone scans and typed numbers can't claim to be exact | `product_facts`, `space_measurements` and `route_segments` constraints |
 | Safety checks never give a verdict | `checks` constraint on `safety` |
