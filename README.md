@@ -27,7 +27,13 @@ The virtual Android phone is for phase 9, when the whole app is complete. Until 
 pnpm check
 ```
 
-This checks format, lint, types, tests and builds. Then test whole journeys in Chrome, with `pnpm db:start` running:
+This checks format, lint, types, tests and builds. After a change in `supabase`, also test the database rules, with `pnpm db:start` running. `pnpm db:reset` rebuilds the local database from the migrations and empties it:
+
+```bash
+pnpm db:test
+```
+
+Then test whole journeys in Chrome:
 
 ```bash
 pnpm test:e2e

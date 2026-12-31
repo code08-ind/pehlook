@@ -5,7 +5,7 @@ An AI visual shopping assistant: an Expo app, a Next.js website, and Supabase fu
 ## Before and after a task
 
 1. Read the task in `docs/09-Progress.md` and the documents it touches.
-2. While building, run the checks that cover the change. Before saying something is done, run `pnpm check`, then `pnpm test:e2e`. Report failures as they are.
+2. While building, run the checks that cover the change. Before saying something is done, run `pnpm check`, then `pnpm db:test` if `supabase` changed, then `pnpm test:e2e`. Report failures as they are.
 3. Update `docs/09-Progress.md`. A task is Done only when its "Done when" is true and someone else has checked it.
 
 ## Rules

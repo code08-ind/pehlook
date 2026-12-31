@@ -2,7 +2,7 @@
 
 [Index](README.md) · Previous: [API design](04-API-Design.md) · Next: [Backend design](06-Backend-Design.md)
 
-Supabase PostgreSQL 17, with the `vector` and `citext` extensions. The SQL blocks below run in order and form the first migration.
+Supabase PostgreSQL 17, with the `vector` and `citext` extensions. The SQL blocks below run in order and form the first migration, `20270101100000_schema.sql`. The next one, `20270101100100_access.sql`, closes every table to the apps (section 14).
 
 ## 1. Rules
 
@@ -47,8 +47,8 @@ erDiagram
 ## 3. Shared types
 
 ```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS citext;
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA extensions;
 
 CREATE TYPE trust_label AS ENUM ('measured', 'confirmed', 'estimated', 'unknown');
 CREATE TYPE check_verdict AS ENUM ('yes', 'no', 'unsure');
@@ -70,7 +70,7 @@ Supabase Auth keeps sign-in methods, codes and tokens in its own `auth` tables.
 -- The same id as auth.users. No foreign key, because the emptied row outlives the sign-in account.
 CREATE TABLE users (
   id uuid PRIMARY KEY,
-  email citext UNIQUE,
+  email extensions.citext UNIQUE,
   display_name text,
   locale text NOT NULL DEFAULT 'en-IN',
   adult_declared_at timestamptz,
@@ -234,10 +234,10 @@ CREATE TABLE product_embeddings (
   media_id uuid PRIMARY KEY REFERENCES media_assets(id) ON DELETE CASCADE,
   product_id uuid NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   model text NOT NULL,
-  embedding vector(768) NOT NULL
+  embedding extensions.vector(768) NOT NULL
 );
 CREATE INDEX product_embeddings_search_idx
-  ON product_embeddings USING hnsw (embedding vector_cosine_ops);
+  ON product_embeddings USING hnsw (embedding extensions.vector_cosine_ops);
 
 CREATE TABLE offers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -309,7 +309,8 @@ CREATE TABLE space_measurements (
   trust trust_label NOT NULL,
   measured_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (space_id, measure_key),
-  CHECK (trust <> 'measured' OR method = 'tape')
+  -- Only a tape measure is exact. A scan or a typed number alone never allows a yes.
+  CHECK (method = 'tape' OR trust IN ('estimated', 'unknown'))
 );
 
 CREATE TABLE route_segments (
@@ -322,8 +323,10 @@ CREATE TABLE route_segments (
   depth_mm integer CHECK (depth_mm > 0),
   second_width_mm integer CHECK (second_width_mm > 0),
   tolerance_mm integer NOT NULL CHECK (tolerance_mm >= 0),
+  method text NOT NULL CHECK (method IN ('tape', 'phone_scan', 'typed')),
   trust trust_label NOT NULL,
   UNIQUE (space_id, position),
+  CHECK (method = 'tape' OR trust IN ('estimated', 'unknown')),
   CHECK (kind <> 'turn' OR second_width_mm IS NOT NULL),
   CHECK (kind <> 'lift' OR (height_mm IS NOT NULL AND depth_mm IS NOT NULL))
 );
@@ -645,7 +648,7 @@ CREATE TABLE abuse_reports (
 
 CREATE TABLE staff_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email citext NOT NULL UNIQUE,
+  email extensions.citext NOT NULL UNIQUE,
   role text NOT NULL CHECK (role IN ('reviewer', 'support', 'admin')),
   totp_secret_encrypted bytea,
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'removed')),
@@ -697,7 +700,7 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | Rule | How |
 | --- | --- |
 | No `yes` from weak evidence | `checks` constraint on `weakest_trust` |
-| AI and phone scans can't claim to be exact | `product_facts` and `space_measurements` constraints |
+| AI, phone scans and typed numbers can't claim to be exact | `product_facts`, `space_measurements` and `route_segments` constraints |
 | Safety checks never give a verdict | `checks` constraint on `safety` |
 | One vote each, and only for that poll's options | Unique key and paired foreign key on `poll_votes` |
 | Polls last at most 7 days | `polls` constraint |
@@ -749,4 +752,7 @@ These periods are proposals. A lawyer must confirm how a one-year retention duty
 - Migrations are plain SQL in `supabase/migrations`, run by the Supabase tool. Applied files are never edited.
 - Add columns and tables first, copy data in small batches, then remove old ones in a later release.
 - Row-level security is on for every table, with no policies, so the apps can't read tables directly. A test fails if a table is missing it.
+- The apps' two database roles, `anon` and `authenticated`, have no rights on any table, sequence or function, including ones added later. Only the functions' role, `service_role`, does. This is a second lock behind row-level security.
+- Extensions live in the `extensions` schema. A database function with an empty `search_path` must compare emails as `extensions.citext`, or capital letters count again.
+- Database tests are in `supabase/tests`: `pnpm db:test`.
 - Every query for user data includes the user's ID. Tests try to read another user's rows for each endpoint.
