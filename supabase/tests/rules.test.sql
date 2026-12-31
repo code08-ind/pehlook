@@ -17,6 +17,7 @@ insert into products (id, product_group, name) values
   (pg_temp.n(20), 'furniture', 'Cane Sofa'), (pg_temp.n(21), 'decor', 'Lamp');
 insert into product_variants (id, product_id) values (pg_temp.n(30), pg_temp.n(20)), (pg_temp.n(31), pg_temp.n(21));
 insert into spaces (id, user_id, kind, name) values (pg_temp.n(40), pg_temp.n(1), 'room', 'Hall');
+insert into consents (user_id, purpose, policy_version) values (pg_temp.n(1), 'preview_processing', '1');
 insert into previews (id, user_id, kind) values
   (pg_temp.n(50), pg_temp.n(1), 'space'), (pg_temp.n(51), pg_temp.n(1), 'space');
 
@@ -117,10 +118,10 @@ select throws_ok($$execute a_score('sofa', 19)$$, '23514', null, '19 answers sta
 select lives_ok($$execute a_score('sofa', 20)$$, '20 answers can be shown');
 
 prepare a_consent as
-  insert into consents (user_id, purpose, policy_version) values (pg_temp.n(1), 'preview_processing', '1');
+  insert into consents (user_id, purpose, policy_version) values (pg_temp.n(1), 'marketing', '1');
 select lives_ok('a_consent', 'consent is given');
 select throws_ok('a_consent', '23505', null, 'one active consent for each purpose');
-update consents set withdrawn_at = now();
+update consents set withdrawn_at = now() where purpose = 'marketing';
 select lives_ok('a_consent', 'and can be given again after it was withdrawn');
 
 select throws_ok($$update previews set status = 'ready' where id = pg_temp.n(50)$$, '23514', null,

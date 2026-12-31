@@ -4,7 +4,7 @@
 
 **Last updated:** 1 January 2027
 **Current phase:** 3, Core backend, on the local Supabase. Phases 0 and 1 still have tasks that wait for people or accounts
-**Next tasks:** P3-03 (consent). P3-02 has Google and Apple switched off until their accounts exist. Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
+**Next tasks:** P3-04 (private photo upload). P3-02 has Google and Apple switched off until their accounts exist. Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
 
 These phases are the order of building, not separate releases. Users get one complete launch in phase 11.
 
@@ -114,7 +114,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | --- | --- | --- | --- | --- |
 | P3-01 | Apply the database schema | P1-05 | Migration and rule tests pass | In review |
 | P3-02 | Build sign-in, sessions and adult check (FR-40) | P3-01 | Security tests pass | In review |
-| P3-03 | Build consent records (FR-40) | P3-02 | Withdrawal stops new use at once | Not started |
+| P3-03 | Build consent records (FR-40) | P3-02 | Withdrawal stops new use at once | In review |
 | P3-04 | Build private photo upload (FR-02) | P3-02 | Location data is removed and links expire | Not started |
 | P3-05 | Build products, facts and scans (FR-01, FR-21) | P3-01 | QR, barcode, photo and manual paths work | Not started |
 | P3-06 | Build queues and the preview job flow (FR-03) | P3-04 | A test job survives a crash without repeating | Not started |
@@ -308,7 +308,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Decision |
 | --- | --- |
-| 1 Jan 2027 | Proposed, for the product owner to confirm: sign-in codes have 8 digits, because Supabase can't stop after 5 wrong tries for one code |
+| 1 Jan 2027 | The product owner confirmed: sign-in codes have 8 digits, because Supabase can't stop after 5 wrong tries for one code |
 | 1 Jan 2027 | Phase 3 starts before staging (P1-05) exists, on the local Supabase, as the product owner agreed. Phase 2 waits for the lawyer (P0-05) |
 | 31 Dec 2026 | The virtual phone is not used while building, as in Haikya and Sambhal. It runs once, in phase 9 (P9-01), when the whole app is complete. Until then screens are tested in Chrome, and what only a phone can show is listed under phase 9 |
 | 31 Dec 2026 | GitHub runs what Sambhal's does: the quick checks on every push, and from phase 3 a second job with the database and function tests against a local Supabase. Browser journeys stay on the Mac, before each push and at the end of a phase |
@@ -338,6 +338,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
+| 1 Jan 2027 | P3-03: consent for each purpose, with a record of every change. The database itself refuses a photo, preview or AI try without a live consent, and withdrawing cancels what is running. The consent text is a draft (`POLICY_VERSION`) until the lawyer approves it (P0-05) |
 | 1 Jan 2027 | P3-02: sign-in with an email code in both languages, no passwords, sessions that end at once, the adult declaration, and `GET` and `PATCH /me`. 12 live security tests and 17 database tests |
 | 1 Jan 2027 | P3-01: the 48 designed tables are a migration, closed to the apps, with 70 database tests (`pnpm db:test`) and a GitHub job for them. Corrected two gaps in the design: a phone scan or typed number could be saved as `confirmed`, which allows a wrong `yes`, and doors and corridors did not record how they were measured |
 | 31 Dec 2026 | Reviewed phase 1 with the three agents and fixed what they found: see [the report](reports/phase-1.md). The virtual phone now waits for phase 9 |

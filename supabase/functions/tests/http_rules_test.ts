@@ -15,10 +15,12 @@ const CODES: [ProblemCode, number][] = [
   ['INVALID_REQUEST', 400],
   ['SIGN_IN_REQUIRED', 401],
   ['FORBIDDEN', 403],
+  ['CONSENT_REQUIRED', 403],
   ['ADULTS_ONLY', 403],
   ['ACCOUNT_PAUSED', 403],
   ['NOT_FOUND', 404],
   ['WRONG_METHOD', 405],
+  ['WRONG_STATE', 409],
   ['TOO_MANY_REQUESTS', 429],
   ['SERVER_ERROR', 500],
 ];
@@ -93,3 +95,26 @@ Deno.test('every request has its own ID', async () => {
   await second.res.body?.cancel();
   assertNotEquals(first.res.headers.get('x-request-id'), second.res.headers.get('x-request-id'));
 });
+
+Deno.test(
+  'a rule raised by the database becomes its problem, and other errors stay hidden',
+  async () => {
+    const raised = (code: string) =>
+      anyone({
+        GET: () => {
+          throw Object.assign(new Error('asha@example.com'), { code });
+        },
+      });
+    for (const [raise, code] of [
+      ['PH001', 'CONSENT_REQUIRED'],
+      ['PH002', 'WRONG_STATE'],
+      ['23505', 'SERVER_ERROR'],
+      ['constructor', 'SERVER_ERROR'],
+    ] as const) {
+      const { res } = await logged(() => raised(raise)(request()));
+      const text = await res.text();
+      assertEquals(JSON.parse(text).code, code);
+      assert(!text.includes('asha'));
+    }
+  },
+);

@@ -249,7 +249,7 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 ## 9. Privacy jobs
 
 - **Upload:** location and device data are removed before a photo is used.
-- **Withdrawn consent:** new use stops at once, and queued jobs are cancelled.
+- **Withdrawn consent:** new use stops at once, and queued jobs are cancelled. The database enforces it: a worker must save each try in `preview_attempts` *before* it sends a photo to an AI provider, and is refused there. Finished previews stay until the person deletes them. Returning the credit of a cancelled preview comes with credits (P3-07).
 - **Whole Occasion:** if someone withdraws, the shared picture is deleted and must be made again without them.
 - **Deletion:** files first, then rows, following the [database order](05-Database-Design.md#13-keeping-and-deleting-data).
 - **Export:** a private ZIP of the user's data, available for 7 days.

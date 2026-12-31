@@ -103,8 +103,8 @@ Supabase Auth handles email codes, Google, Apple, token renewal and sign-out, so
 | `PATCH /me` | Change name, language, profile or adult declaration. Only what is named changes, and both return the whole account | Account |
 | `PUT /me/devices/{deviceId}` | Save a push token | User |
 | `GET /me/consents` | List consents | User |
-| `PUT /me/consents/{purpose}` | Give consent | User |
-| `DELETE /me/consents/{purpose}` | Withdraw consent | User |
+| `PUT /me/consents/{purpose}` | Give consent to the text the app showed: `{ "policyVersion": "..." }`. An older text gives `409` | User |
+| `DELETE /me/consents/{purpose}` | Withdraw consent, and cancel previews that are still being made | User |
 | `POST /feedback` | Send a rating, a comment and an optional screenshot | User |
 | `POST /me/data-requests` † | Ask for an export or account deletion | User |
 | `GET /me/data-requests/{id}` | Check its progress | User |
@@ -126,6 +126,8 @@ Supabase Auth handles email codes, Google, Apple, token renewal and sign-out, so
 ```
 
 `adult` can only be changed to `true`. The first date is kept.
+
+The three consent addresses all return the current `policyVersion` and one item for each purpose, with `purpose`, `granted`, `policyVersion` and `grantedAt`.
 
 ### 4.2 Photos (FR-02)
 

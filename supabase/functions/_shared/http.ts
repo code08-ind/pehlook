@@ -5,14 +5,25 @@ const PROBLEMS = {
   INVALID_REQUEST: [400, 'Something in the request is missing or wrong'],
   SIGN_IN_REQUIRED: [401, 'Sign in first'],
   FORBIDDEN: [403, 'Not allowed'],
+  CONSENT_REQUIRED: [403, 'The needed consent is missing'],
   ADULTS_ONLY: [403, 'Declare that you are an adult first'],
   ACCOUNT_PAUSED: [403, 'This account is paused'],
   NOT_FOUND: [404, 'Not found'],
   WRONG_METHOD: [405, 'Wrong method'],
+  WRONG_STATE: [409, 'Not allowed in the current state'],
   TOO_MANY_REQUESTS: [429, 'Too many tries'],
   SERVER_ERROR: [500, 'Something went wrong'],
 } as const;
 export type ProblemCode = keyof typeof PROBLEMS;
+
+/** Rules the database keeps itself, by the code it raises. See supabase/migrations. */
+const RAISED: Record<string, ProblemCode> = { PH001: 'CONSENT_REQUIRED', PH002: 'WRONG_STATE' };
+
+function problemOf(error: unknown): ProblemCode {
+  if (error instanceof ProblemError) return error.code;
+  const code = error instanceof Error && 'code' in error ? String(error.code) : '';
+  return (Object.hasOwn(RAISED, code) && RAISED[code]) || 'SERVER_ERROR';
+}
 
 /** Throw this to send an error. Anything else thrown becomes SERVER_ERROR and is logged. */
 export class ProblemError extends Error {
@@ -128,7 +139,7 @@ export function handle(name: string, routes: Routes) {
       if (!route) throw new ProblemError('WRONG_METHOD');
       res = Response.json(await route.answer({ req, params: found.params }), { headers });
     } catch (error) {
-      const code = error instanceof ProblemError ? error.code : 'SERVER_ERROR';
+      const code = problemOf(error);
       if (code === 'SERVER_ERROR') {
         console.error(JSON.stringify({ function: name, requestId, ...describe(error) }));
       }

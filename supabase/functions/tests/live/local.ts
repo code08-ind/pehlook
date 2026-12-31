@@ -14,6 +14,7 @@ const local = (name: string) => {
 };
 export const appKey = local('ANON_KEY');
 export const serviceKey = local('SERVICE_ROLE_KEY');
+export const databaseUrl = local('DB_URL');
 
 export interface Answer {
   status: number;
