@@ -1,8 +1,10 @@
 import { chartGeometry, color, moveRange, radius, space, type ChartRange } from '@pehlook/tokens';
-import { useId, useRef, useState, type ComponentRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop, Svg } from 'react-native-svg';
+import { t } from '../lib/text';
 import { Press, Surface, Text } from './base';
+import { Slide, useSliderKeys } from './slide';
 
 export interface ChartPoint {
   label: string;
@@ -183,55 +185,66 @@ export function RangeSlider({
 }) {
   const last = labels.length - 1;
   const [width, setWidth] = useState(0);
-  const rail = useRef<ComponentRef<typeof View>>(null);
-  const drag = useRef<{ x: number; start: ChartRange; part: 'from' | 'to' | 'all' } | null>(null);
+  const drag = useRef<{ start: ChartRange; part: 'from' | 'to' | 'all' }>({
+    start: value,
+    part: 'all',
+  });
   const step = last > 0 ? width / last : 0;
   const [from, to] = value;
-  const move = (steps: number) => onChange(moveRange(value, 'all', steps, last));
+  const move = (part: 'from' | 'to' | 'all', steps: number) =>
+    onChange(moveRange(value, part, Math.min(last, Math.max(-last, steps)), last));
+  const keys = useSliderKeys((steps, shift) => move(shift ? 'to' : 'all', steps));
+  const actions = {
+    increment: () => move('all', 1),
+    decrement: () => move('all', -1),
+    startEarlier: () => move('from', -1),
+    startLater: () => move('from', 1),
+    endEarlier: () => move('to', -1),
+    endLater: () => move('to', 1),
+  };
   return (
-    <View
-      ref={rail}
-      accessible
-      role="slider"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={last}
-      aria-valuenow={from}
-      aria-valuetext={`${labels[from] ?? ''} – ${labels[to] ?? ''}`}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) =>
-        move(nativeEvent.actionName === 'increment' ? 1 : -1)
-      }
-      hitSlop={14}
-      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-      onStartShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={({ nativeEvent }) => {
-        const { pageX } = nativeEvent;
-        drag.current = null;
-        rail.current?.measure((_x, _y, _w, _h, left) => {
-          const at = pageX - left;
-          const near = Math.min(24, ((to - from) * step) / 3);
-          const part = at < from * step + near ? 'from' : at > to * step - near ? 'to' : 'all';
-          drag.current = { x: pageX, start: value, part };
-        });
+    <Slide
+      onStart={(at) => {
+        const near = Math.min(24, ((to - from) * step) / 3);
+        const part = at < from * step + near ? 'from' : at > to * step - near ? 'to' : 'all';
+        drag.current = { start: value, part };
       }}
-      onResponderMove={({ nativeEvent }) => {
-        if (!drag.current || step === 0) return;
-        const { x, start, part } = drag.current;
-        const next = moveRange(start, part, Math.round((nativeEvent.pageX - x) / step), last);
+      onMove={(distance) => {
+        if (step === 0) return;
+        const { start, part } = drag.current;
+        const next = moveRange(start, part, Math.round(distance / step), last);
         if (next[0] !== from || next[1] !== to) onChange(next);
       }}
-      onResponderRelease={() => {
-        drag.current = null;
-      }}
-      style={styles.rail}
     >
-      <View style={[styles.handle, { left: from * step, width: (to - from) * step }]}>
-        <View style={styles.handleMark} />
-        <View style={styles.handleMark} />
+      <View
+        {...keys.props}
+        accessible
+        role="slider"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={last}
+        aria-valuenow={from}
+        aria-valuetext={`${labels[from] ?? ''} – ${labels[to] ?? ''}`}
+        accessibilityActions={[
+          { name: 'increment' },
+          { name: 'decrement' },
+          { name: 'startEarlier', label: t('chart.startEarlier') },
+          { name: 'startLater', label: t('chart.startLater') },
+          { name: 'endEarlier', label: t('chart.endEarlier') },
+          { name: 'endLater', label: t('chart.endLater') },
+        ]}
+        onAccessibilityAction={({ nativeEvent }) =>
+          actions[nativeEvent.actionName as keyof typeof actions]?.()
+        }
+        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+        style={[styles.rail, keys.outline]}
+      >
+        <View style={[styles.handle, { left: from * step, width: (to - from) * step }]}>
+          <View style={styles.handleMark} />
+          <View style={styles.handleMark} />
+        </View>
       </View>
-    </View>
+    </Slide>
   );
 }
 

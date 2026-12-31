@@ -1,5 +1,5 @@
 import { color, frost, radius, size, space } from '@pehlook/tokens';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
 import { t } from '../lib/text';
@@ -162,7 +162,7 @@ function CardTop({ title, text, more, large }: CardHead & { large?: boolean }) {
   return (
     <View style={[styles.cardTop, large ? styles.largeTop : { paddingLeft: 17 }]}>
       <View style={[styles.fill, { gap: 6 }]}>
-        <Text variant={large ? 'title' : 'heading'} theme="lilac" role="heading">
+        <Text variant={large ? 'title' : 'heading'} theme="lilac" role="heading" level={2}>
           {title}
         </Text>
         {text && (
@@ -182,6 +182,26 @@ function CardTop({ title, text, more, large }: CardHead & { large?: boolean }) {
           <SmallButton icon="more" label={more.label} onPress={more.onPress} />
         </View>
       )}
+    </View>
+  );
+}
+
+/** Shrinks a picture to the space that is left, or leaves it out, so it never covers the figures. */
+function FitPicture({ children }: { children?: ReactNode }) {
+  const [space, setSpace] = useState(0);
+  const [side, setSide] = useState(0);
+  const scale = side > 0 ? Math.min(1, space / side) : 1;
+  return (
+    <View style={styles.picture} onLayout={({ nativeEvent }) => setSpace(nativeEvent.layout.width)}>
+      <View
+        onLayout={({ nativeEvent }) => setSide(nativeEvent.layout.width)}
+        style={[
+          styles.fitted,
+          { transform: [{ scale }], opacity: side > 0 && scale >= 0.4 ? 1 : 0 },
+        ]}
+      >
+        {children}
+      </View>
     </View>
   );
 }
@@ -206,7 +226,7 @@ export function FeatureCard({
       <CardTop {...head} large />
       <View style={[styles.inner, styles.featureInner]}>
         <StaggeredFigures first={first} second={second} time={time} />
-        <View style={styles.picture}>{picture}</View>
+        <FitPicture>{picture}</FitPicture>
         <View style={styles.openButton}>
           <SmallButton look="black" icon="arrowUpRight" {...open} />
         </View>
@@ -428,12 +448,14 @@ export function SummarySheet({
       <Arcs />
       {picture && <View style={styles.sheetPicture}>{picture}</View>}
       <View style={styles.fill}>
-        <Text variant="label" theme="lilac" quiet ink={color.lilac.quiet}>
-          {label}
-        </Text>
-        <Text variant="display" theme="lilac">
-          {figure}
-        </Text>
+        <View style={action && styles.besideAction}>
+          <Text variant="label" theme="lilac" quiet ink={color.lilac.quiet}>
+            {label}
+          </Text>
+          <Text variant="display" theme="lilac">
+            {figure}
+          </Text>
+        </View>
         <Text variant="label" theme="lilac" quiet ink={color.lilac.quiet} style={styles.sheetText}>
           {text}
         </Text>
@@ -558,7 +580,7 @@ export function EventCard({
       <CardTop {...head} />
       <View style={[styles.inner, { backgroundColor: inner }]}>
         <StaggeredFigures first={first} second={second} time={time} large={false} divider={outer} />
-        <View style={styles.picture}>{picture}</View>
+        <FitPicture>{picture}</FitPicture>
       </View>
     </View>
   );
@@ -638,7 +660,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   featureInner: { minHeight: 161 },
-  picture: { flex: 1, alignItems: 'flex-end', justifyContent: 'center' },
+  picture: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  fitted: { alignSelf: 'flex-end', transformOrigin: 'right' },
   openButton: { justifyContent: 'flex-end', padding: 12 },
   row: {
     minHeight: 64,
@@ -695,6 +718,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sheetText: { marginTop: 22 },
+  besideAction: { paddingRight: 36 },
   sheetAction: { position: 'absolute', top: 12, right: 12 },
   sheetPicture: { width: '47%', marginBottom: -space.bottom, justifyContent: 'flex-end' },
   dateHeader: {

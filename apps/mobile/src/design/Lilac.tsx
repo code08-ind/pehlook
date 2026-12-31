@@ -1,4 +1,4 @@
-import { color, radius, space } from '@pehlook/tokens';
+import { color, radius, size, space } from '@pehlook/tokens';
 import { useRef, useState, type ComponentRef } from 'react';
 import { BlurTargetView } from 'expo-blur';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -9,6 +9,7 @@ import {
   BottomBar,
   DateHeader,
   DetailHeader,
+  EdgeFade,
   ErrorNote,
   EventCard,
   FeatureCard,
@@ -200,6 +201,12 @@ export function Lilac() {
             </TimeSlot>
           </View>
         </ScrollView>
+        {top > 0 && <EdgeFade edge="top" height={top + 8} ink={color.lilac.stone} />}
+        <EdgeFade
+          edge="bottom"
+          height={bottom + 22 + size.button + space.margin}
+          ink={color.lilac.stone}
+        />
       </BlurTargetView>
       <BlurTargetProvider value={behind}>
         <View style={[styles.bar, { bottom: bottom + 22 }]}>

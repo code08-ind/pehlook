@@ -12,10 +12,12 @@ import {
 import {
   AccessibilityInfo,
   Image,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   StyleSheet,
   Text as NativeText,
+  useWindowDimensions,
   View,
   type ColorValue,
   type ImageSourcePropType,
@@ -24,6 +26,7 @@ import {
   type TextProps as NativeTextProps,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Circle, ClipPath, Defs, LinearGradient, Path, Rect, Stop, Svg } from 'react-native-svg';
 import {
@@ -98,7 +101,25 @@ export interface TextProps extends Omit<NativeTextProps, 'children'> {
   /** Bold. Only for the one highlighted phrase on a quiet card. */
   strong?: boolean;
   ink?: ColorValue;
+  /** With `role="heading"`: 1 is the page title and 2 a card. */
+  level?: number;
 }
+
+/** In a browser a click also gives focus, but only the keyboard should show the outline. */
+export const byKeyboard = ({ target }: { target: unknown }) =>
+  (target as { matches?: (selector: string) => boolean } | null)?.matches?.(':focus-visible') ??
+  true;
+
+/**
+ * Android enlarges small sizes more than large ones, so a fixed line height would cut off letters.
+ * With larger text the font's own line height is used instead.
+ */
+export const useLineHeight = () => {
+  const { fontScale } = useWindowDimensions();
+  return (line: number) => (Platform.OS === 'android' && fontScale > 1 ? undefined : line);
+};
+/** From here on text wraps instead of being cut short. */
+const LARGE_TEXT = 1.3;
 
 /** Applies Poppins to ₹ and Hindi, because phones don't swap single letters reliably. */
 export function Text({
@@ -108,20 +129,26 @@ export function Text({
   quiet,
   strong,
   ink,
+  level,
+  numberOfLines,
   style,
   ...rest
 }: TextProps) {
+  const lineHeight = useLineHeight();
+  const { fontScale } = useWindowDimensions();
   const [fontSize, line] = type[theme][variant];
   const hindi = /[\u0900-\u097F]/.test(children);
   return (
     <NativeText
       {...rest}
+      {...(level && { 'aria-level': level })}
+      numberOfLines={fontScale >= LARGE_TEXT ? undefined : numberOfLines}
       style={[
         {
           color: ink ?? color[theme].ink,
           fontFamily: strong ? fontFamily.strong : quiet ? fontFamily.quiet : fontFamily.main,
           fontSize,
-          lineHeight: hindi ? Math.round(line * HINDI_LINE_HEIGHT) : line,
+          lineHeight: lineHeight(hindi ? Math.round(line * HINDI_LINE_HEIGHT) : line),
         },
         style,
       ]}
@@ -195,9 +222,7 @@ export function Press({ style, corner = radius.glass.button, disabled, ...rest }
         rest.onPressOut?.(event);
       }}
       onFocus={(event) => {
-        // In a browser a click also gives focus, but only the keyboard should show the outline.
-        const target = event.target as unknown as { matches?: (selector: string) => boolean };
-        setFocused(target?.matches?.(':focus-visible') ?? true);
+        setFocused(byKeyboard(event));
         rest.onFocus?.(event);
       }}
       onBlur={(event) => {
@@ -297,7 +322,34 @@ export function Surface({
   );
 }
 
-/** A full-screen background. */
+/** Hides what scrolls under the clock or the bottom bar, by fading it into the page colour. */
+export function EdgeFade({
+  edge,
+  height,
+  ink,
+}: {
+  edge: 'top' | 'bottom';
+  height: number;
+  ink: string;
+}) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const top = edge === 'top';
+  return (
+    <View aria-hidden pointerEvents="none" style={[styles.edge, { [edge]: 0, height }]}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1={0} y1={top ? 1 : 0} x2={0} y2={top ? 0 : 1}>
+            <Stop offset={0} stopColor={ink} stopOpacity={0} />
+            <Stop offset={0.3} stopColor={ink} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/** A full-screen background. Content stays clear of the keyboard and fades out under the clock. */
 export function Screen({
   background = 'app',
   style,
@@ -308,6 +360,8 @@ export function Screen({
   children: ReactNode;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const { top } = useSafeAreaInsets();
+  const { angle, stops } = gradient[background];
   return (
     <View style={styles.screen}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
@@ -316,7 +370,10 @@ export function Screen({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
-      <View style={[styles.screenContent, style]}>{children}</View>
+      <KeyboardAvoidingView behavior="padding" style={styles.keyboard}>
+        <View style={[styles.screenContent, style]}>{children}</View>
+      </KeyboardAvoidingView>
+      {top > 0 && angle === 180 && <EdgeFade edge="top" height={top + 8} ink={stops[0][0]} />}
     </View>
   );
 }
@@ -636,6 +693,8 @@ export function Logo({ size: side = 48, label }: { size?: number; label?: string
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  keyboard: { flex: 1 },
+  edge: { position: 'absolute', left: 0, right: 0 },
   screenContent: { flex: 1, paddingHorizontal: space.margin, paddingBottom: space.bottom },
   card: { padding: space.margin + 4 },
   button: {

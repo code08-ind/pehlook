@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { t } from '../lib/text';
 import { Text } from './base';
+import { Slide, useSliderKeys } from './slide';
 
 const HANDLE = 56;
 const clamp = (share: number) => Math.min(1, Math.max(0, share));
@@ -23,7 +24,8 @@ export function BeforeAfter({
   height?: number;
 }) {
   const [width, setWidth] = useState(0);
-  const drag = useRef({ x: 0, share });
+  const start = useRef(share);
+  const keys = useSliderKeys((steps) => onChange(clamp(share + steps / 10)));
   const room = Math.max(1, width - HANDLE);
   const percent = Math.round(share * 100);
   return (
@@ -38,33 +40,32 @@ export function BeforeAfter({
         </View>
         {share > 0 && share < 1 && <View style={[styles.edge, { left: width * share - 1 }]} />}
       </View>
-      <View
-        accessible
-        role="slider"
-        aria-label={t('ui.compare')}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }) =>
-          onChange(clamp(share + (nativeEvent.actionName === 'increment' ? 0.1 : -0.1)))
-        }
-        hitSlop={14}
-        onStartShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={({ nativeEvent }) => {
-          drag.current = { x: nativeEvent.pageX, share };
+      <Slide
+        onStart={() => {
+          start.current = share;
         }}
-        onResponderMove={({ nativeEvent }) => {
-          onChange(clamp(drag.current.share + (nativeEvent.pageX - drag.current.x) / room));
-        }}
-        style={styles.rail}
+        onMove={(distance) => onChange(clamp(start.current + distance / room))}
       >
-        <View style={[styles.handle, { left: room * share }]}>
-          <View style={styles.mark} />
-          <View style={styles.mark} />
+        <View
+          {...keys.props}
+          accessible
+          role="slider"
+          aria-label={t('ui.compare')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            onChange(clamp(share + (nativeEvent.actionName === 'increment' ? 0.1 : -0.1)))
+          }
+          style={[styles.rail, keys.outline]}
+        >
+          <View style={[styles.handle, { left: room * share }]}>
+            <View style={styles.mark} />
+            <View style={styles.mark} />
+          </View>
         </View>
-      </View>
+      </Slide>
       <View aria-hidden style={styles.words}>
         <Text variant="label">{t('ui.before')}</Text>
         <Text variant="label">{t('ui.after')}</Text>

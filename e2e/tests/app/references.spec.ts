@@ -20,8 +20,8 @@ interface Reference {
   colours?: Point[];
   /** White words on a picture, instead of ink. */
   light?: boolean;
-  /** Differences the design rules ask for, with the reason. */
-  allowed: Record<string, string>;
+  /** Differences the design rules ask for: the reason, and how far across and down that puts the item. */
+  allowed: Record<string, [reason: string, across: number, down: number]>;
 }
 
 const references: Record<string, Reference> = {
@@ -42,7 +42,7 @@ const references: Record<string, Reference> = {
       ['time', 36, 610, 50, 16],
       ['row title', 80, 666, 160, 20],
     ],
-    allowed: { 'row title': 'Gaps between cards and rows are 12 (7.3), not 9' },
+    allowed: { 'row title': ['Gaps between cards and rows are 12 (7.3), not 9', 0, 0] },
   },
   'r1-calendar': {
     picture: 'ref-1-lilac-mobile',
@@ -69,7 +69,7 @@ const references: Record<string, Reference> = {
       ['quiet card', 170, 622],
     ],
     allowed: {
-      'first day': 'The days keep equal side margins (7.3) instead of running off the edge',
+      'first day': ['The days keep equal side margins (7.3) instead of running off the edge', 8, 0],
     },
   },
   'r1-detail': {
@@ -104,7 +104,11 @@ const references: Record<string, Reference> = {
       ['small line', 132, 66, 110, 18],
     ],
     allowed: {
-      'small line': 'Labels are 14 on every Glass screen. This one is about 13.4 in the picture',
+      'small line': [
+        'Labels are 14 on every Glass screen. This one is about 13.4 in the picture',
+        -2,
+        -1.5,
+      ],
     },
   },
   'r2-tasks': {
@@ -121,7 +125,9 @@ const references: Record<string, Reference> = {
       ['sub-row', 92, 464, 160, 26],
       ['row 4', 84, 750, 190, 30],
     ],
-    allowed: { 'row 4': 'Sub-rows have equal gaps of 8 (7.3), so the open row is taller' },
+    allowed: {
+      'row 4': ['Sub-rows have equal gaps of 8 (7.3), so the open row is taller', 0, 14.5],
+    },
   },
   'r2-chat': {
     picture: 'ref-2-glass-mobile',
@@ -134,10 +140,10 @@ const references: Record<string, Reference> = {
       ['chip', 50, 702, 34, 18],
     ],
     allowed: {
-      name: 'Bubbles line up (7.3). The first one is set in further in the picture',
-      'message 1': 'As above',
-      'message 2': 'Side margins are 16 (7.3), not 18',
-      chip: 'As above',
+      name: ['Bubbles line up (7.3). The first one is set in further in the picture', -6, 0],
+      'message 1': ['As above', -5, -1.5],
+      'message 2': ['Side margins are 16 (7.3), not 18', -2, -2],
+      chip: ['As above', -2, -1.5],
     },
   },
 };
@@ -222,9 +228,11 @@ for (const [screen, reference] of Object.entries(references)) {
       );
 
       const off = starts
-        .map(({ name, a, b }) => ({ name, left: b[0] - a[0], top: b[1] - a[1] }))
+        .map(({ name, a, b }) => {
+          const [, across, down] = allowed[name] ?? ['', 0, 0];
+          return { name, left: b[0] - a[0] - across, top: b[1] - a[1] - down };
+        })
         .filter(({ left, top }) => Math.max(Math.abs(left), Math.abs(top)) > PASS)
-        .filter(({ name }) => !(name in allowed))
         .map(({ name, left, top }) => `${name}: ${left.toFixed(1)} across, ${top.toFixed(1)} down`);
       const wrong = shades
         .filter(({ a, b }) => a.some((value, i) => Math.abs(value - (b[i] ?? 0)) > COLOUR))

@@ -19,7 +19,7 @@ pnpm dev                 # website and phone app
 | Shared parts, in every state | http://localhost:3000/design                       |
 | Phone app, in a browser      | http://localhost:8081                              |
 
-To run the app on a virtual Android phone, keep `pnpm dev` open and run `pnpm android` in a second terminal. The first build takes minutes; after that it only builds again when something native changed (`pnpm android --rebuild` forces it). It uses the Android tools in `Developer/Android` and `Developer/tools`, beside the projects folder.
+The virtual Android phone is for phase 9, when the whole app is complete. Until then, test screens in Chrome. To run it, keep `pnpm dev` open and run `pnpm android` in a second terminal. The first build takes minutes; after that it only builds again when something native changed (`pnpm android --rebuild` forces it). It uses the Android tools in `Developer/Android` and `Developer/tools`, beside the projects folder.
 
 ## Before you share a change
 

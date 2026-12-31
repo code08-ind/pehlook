@@ -55,7 +55,7 @@ test('the selected check changes without moving anything', async ({ page }) => {
   const height = button(page, 'Height');
   const before = await height.boundingBox();
   await height.click();
-  await expect(height).toHaveAttribute('aria-selected', 'true');
+  await expect(height).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => height.boundingBox()).toEqual(before);
 });
 

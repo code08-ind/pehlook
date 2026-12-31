@@ -155,7 +155,14 @@ export function RangeSlider({
       aria-valuetext={`${labels[from] ?? ''} – ${labels[to] ?? ''}`}
       className="ph-range"
       onKeyDown={(event) => {
-        const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+        const steps = {
+          ArrowRight: 1,
+          ArrowUp: 1,
+          ArrowLeft: -1,
+          ArrowDown: -1,
+          Home: -last,
+          End: last,
+        }[event.key];
         if (!steps) return;
         event.preventDefault();
         onChange(moveRange(value, event.shiftKey ? 'to' : 'all', steps, last));

@@ -71,6 +71,19 @@ p {
   flex: 2.4 1 min(100%, 560px);
 }
 
+.not-found {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+/* Below 1,200 the right column moves under the main one (UI/UX section 7.2). */
+@media (width < 1200px) {
+  .gallery-main > :nth-child(3) {
+    flex-basis: 100%;
+  }
+}
+
 .gallery-column > .ph-card:not(.ph-gradient-card) {
   display: grid;
   gap: 12px;

@@ -163,6 +163,9 @@ importers:
 
   e2e:
     devDependencies:
+      '@pehlook/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1

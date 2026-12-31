@@ -1,8 +1,10 @@
 import { color, frost, radius, size, space, type GradientName } from '@pehlook/tokens';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
+  Platform,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type ImageSourcePropType,
   type TextInputProps,
@@ -22,8 +24,10 @@ import {
   Surface,
   Text,
   useHighContrast,
+  useLineHeight,
   type IconName,
 } from './base';
+import { onKeys } from './slide';
 
 /** The Glass set, copied from R2 to R5. See docs/08-UI-UX-Design.md section 9.2. */
 
@@ -158,7 +162,13 @@ export function SubRow({
   disabled?: boolean;
 }) {
   return (
-    <Press aria-selected={selected} disabled={disabled} onPress={onPress} style={styles.subRow}>
+    <Press
+      // Browsers only know a pressed button, and phones only a selected one.
+      {...(Platform.OS === 'web' ? { 'aria-pressed': selected } : { 'aria-selected': selected })}
+      disabled={disabled}
+      onPress={onPress}
+      style={styles.subRow}
+    >
       {selected && <Surface fill="blackGlass" corner={radius.glass.button} />}
       <StatusTile status={{ icon }} />
       <Text
@@ -374,6 +384,9 @@ export function AttachmentChip({
   );
 }
 
+/** Five whole lines fit before the field scrolls, so no line is cut in half. */
+const INPUT_LINE = 20;
+
 /** The label is read aloud. The placeholder only shows an example. */
 export function MessageField({
   label,
@@ -382,6 +395,9 @@ export function MessageField({
   ...rest
 }: Omit<TextInputProps, 'style'> & { label: string; value: string; onSend: () => void }) {
   const [focused, setFocused] = useState(false);
+  const contrast = useHighContrast();
+  const lineHeight = useLineHeight();
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={styles.fieldRow}>
       <View style={styles.field}>
@@ -392,10 +408,14 @@ export function MessageField({
           multiline
           rows={1}
           value={value}
-          placeholderTextColor={color.glass.quiet}
+          placeholderTextColor={contrast ? color.glass.ink : color.glass.quiet}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[styles.input, focused && styles.inputFocused]}
+          style={[
+            styles.input,
+            { lineHeight: lineHeight(INPUT_LINE), maxHeight: 36 + 5 * INPUT_LINE * fontScale },
+            focused && styles.inputFocused,
+          ]}
         />
       </View>
       <Press
@@ -432,7 +452,7 @@ export function GradientCard({
       <Surface fill={tone} corner={radius.glass.card} />
       <View style={styles.gradientTop}>
         <View style={styles.fill}>
-          <Text variant="title" role="heading">
+          <Text variant="title" role="heading" level={2}>
             {title}
           </Text>
           {text && <Text quiet>{text}</Text>}
@@ -564,7 +584,15 @@ export function DropDown<T extends string>({
   const [open, setOpen] = useState(false);
   const chosen = options.find((option) => option.value === value)?.label ?? '';
   return (
-    <View style={styles.dropDown}>
+    <View
+      style={styles.dropDown}
+      {...onKeys(({ key, currentTarget }) => {
+        if (key !== 'Escape' || !open) return false;
+        setOpen(false);
+        (currentTarget as HTMLElement).querySelector<HTMLElement>('[aria-expanded]')?.focus();
+        return true;
+      })}
+    >
       <Surface fill={color.glass.white} corner={radius.glass.chip} />
       <Press
         aria-label={`${label}: ${chosen}`}
@@ -669,7 +697,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     zIndex: 1,
     minHeight: 57,
-    maxHeight: 140,
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 18,
@@ -677,7 +704,6 @@ const styles = StyleSheet.create({
     color: color.glass.ink,
     fontFamily: fontFamily.main,
     fontSize: 15,
-    lineHeight: 20,
     outlineStyle: 'solid',
     outlineColor: color.glass.ink,
     outlineOffset: 2,

@@ -23,11 +23,12 @@ Deno.test('a thrown problem keeps its code', async () => {
 Deno.test('an unexpected error hides its reason', async () => {
   const res = await handle('test', {
     GET: () => {
-      throw new Error('database password is 123');
+      // Not a word a random request ID could contain, unlike a number.
+      throw new Error('database password is hunter2');
     },
   })(at('GET'));
   assertEquals(res.status, 500);
-  assert(!(await res.text()).includes('123'));
+  assert(!(await res.text()).includes('hunter2'));
 });
 
 Deno.test('other methods are refused, and browsers may ask first', async () => {

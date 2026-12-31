@@ -20,7 +20,7 @@ An AI visual shopping assistant: an Expo app, a Next.js website, and Supabase fu
 ## Testing quickly
 
 - **Test screens in Chrome while building** (`pnpm test:e2e`), not on the phone.
-- Use the virtual phone (`pnpm android`, with `pnpm dev` open) only for what a phone alone can show: camera, keyboard, permissions, no signal, native libraries.
+- **Do not start the virtual phone until the whole app is complete** (owner's decision, 31 December 2026, as in Haikya and Sambhal). It runs once, in phase 9. Until then, add what only a phone can show (camera, keyboard, permissions, no signal, large text, native libraries) to "Waiting for the phone" in `docs/09-Progress.md`.
 - Look at a screenshot of every new screen. Tests can't see that something looks wrong.
 - Don't run `pnpm check` and `pnpm test:e2e` at the same time: both build the website.
 - Pehlook's Supabase uses ports 583xx, and its phone is `emulator-5580`. Other projects run on this Mac: never stop, reset or change theirs.
@@ -30,10 +30,10 @@ An AI visual shopping assistant: an Expo app, a Next.js website, and Supabase fu
 When every task of a phase that can be built is written, and before the next phase starts:
 
 1. Run `pnpm check` and `pnpm test:e2e`, and make sure the work is committed. Ask the owner first if they have not said to commit.
-2. Run the agents in `.claude/agents/`: `code-reviewer` and `manual-qa` together, then `e2e-tester` when `manual-qa` has finished. Give each the phase number, the commit where the phase began, and whether to use the phone (only if native parts changed).
+2. Run the agents in `.claude/agents/`: `code-reviewer` and `manual-qa` together, then `e2e-tester` when `manual-qa` has finished. Give each the phase number and the commit where the phase began, and tell them to skip the virtual phone until the app is complete.
 3. They only report. Check each finding yourself, fix every real one, and add a test for it.
 4. Run `pnpm check` and `pnpm test:e2e` again. Send fixes for a Blocker or Major back to the agent that found it for a second look.
 5. Save a short result in `docs/reports/phase-<number>.md`: what was found, fixed, and left, and why.
-6. Start the next phase only when every test passes and no Blocker or Major is open.
+6. Start the next phase only when every test passes and no Blocker or Major is open. A fix that only a phone can prove does not hold the phase back: list it in "Waiting for the phone".
 
 The owner asked for this on 30 December 2026. Do not skip it.

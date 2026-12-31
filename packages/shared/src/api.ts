@@ -38,20 +38,34 @@ export interface ApiOptions {
   key?: string | undefined;
 }
 
+/** Phones never give up on a silent server by themselves, so every call has a limit. */
+export const TIME_LIMIT = 5000;
+
 /** Calls the Supabase functions. Works the same on the phone and the website. */
 export function createApi({ url, key }: ApiOptions) {
   const base = `${url.replace(/\/+$/, '')}/functions/v1`;
 
   async function get<T>(name: string, signal?: AbortSignal): Promise<T> {
-    const res = await fetch(`${base}/${name}`, {
-      ...(signal && { signal }),
-      headers: key ? { apikey: key } : {},
-    });
-    if (!res.ok) {
-      const problem = (await res.json().catch(() => ({}))) as Partial<Problem>;
-      throw new ApiError(res.status, problem.code ?? 'SERVER_ERROR', problem.requestId);
+    // Phones don't have AbortSignal.any or AbortSignal.timeout.
+    const stop = new AbortController();
+    const abort = () => stop.abort();
+    const timer = setTimeout(abort, TIME_LIMIT);
+    if (signal?.aborted) abort();
+    signal?.addEventListener('abort', abort);
+    try {
+      const res = await fetch(`${base}/${name}`, {
+        signal: stop.signal,
+        headers: key ? { apikey: key } : {},
+      });
+      if (!res.ok) {
+        const problem = (await res.json().catch(() => ({}))) as Partial<Problem>;
+        throw new ApiError(res.status, problem.code ?? 'SERVER_ERROR', problem.requestId);
+      }
+      return (await res.json()) as T;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
     }
-    return (await res.json()) as T;
   }
 
   return { health: (signal?: AbortSignal) => get<Health>('health', signal) };

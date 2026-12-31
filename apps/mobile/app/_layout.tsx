@@ -8,9 +8,13 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 void SplashScreen.preventAutoHideAsync();
-const queryClient = new QueryClient();
+// Always asks, even when the browser thinks it is offline, so a screen says so instead of waiting.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { networkMode: 'always', retry: 1 } },
+});
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -27,9 +31,11 @@ export default function RootLayout() {
 
   if (!ready) return null;
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
-    </QueryClientProvider>
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false }} />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

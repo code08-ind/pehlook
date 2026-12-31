@@ -9,6 +9,7 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@pehlook/shared": "workspace:*",
     "@playwright/test": "1.66.1"
   }
 }

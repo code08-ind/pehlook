@@ -1,5 +1,6 @@
 import { color, frost, radius, space } from '@pehlook/tokens';
 import { Modal, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Text, type Theme } from './base';
 
@@ -26,6 +27,7 @@ export function Question({
   theme?: Theme;
 }) {
   const { bottom } = useSafeAreaInsets();
+  const still = useReducedMotion();
   const lilac = theme === 'lilac';
   return (
     <Modal
@@ -33,7 +35,7 @@ export function Question({
       statusBarTranslucent
       navigationBarTranslucent
       visible={open}
-      animationType="fade"
+      animationType={still ? 'none' : 'fade'}
       onRequestClose={safe.onPress}
     >
       <View style={[styles.page, lilac ? styles.atBottom : styles.centred]}>
@@ -47,7 +49,7 @@ export function Question({
               : [styles.sheet, styles.panel]
           }
         >
-          <Text variant={lilac ? 'title' : 'heading'} theme={theme} role="heading">
+          <Text variant={lilac ? 'title' : 'heading'} theme={theme} role="heading" level={2}>
             {title}
           </Text>
           {text && (

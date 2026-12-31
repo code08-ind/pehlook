@@ -2,16 +2,30 @@
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["docs/08-UI-UX-Design.md", "tsconfig.base.json"],
   "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "build": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["out/**", "dist/**", ".next/**", "!.next/cache/**"],
       "env": ["NEXT_PUBLIC_*", "EXPO_PUBLIC_*"]
     },
     "build:e2e": {
+      "dependsOn": ["transit", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist-web/**"],
       "env": ["EXPO_PUBLIC_*"]
     },
-    "typecheck": {},
-    "test": {},
-    "dev": { "cache": false, "persistent": true }
+    "typecheck": {
+      "dependsOn": ["transit"]
+    },
+    "test": {
+      "dependsOn": ["transit"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
   }
 }

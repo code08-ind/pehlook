@@ -4,7 +4,7 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
-    "build": "expo export --platform all",
+    "build": "expo export --platform all --clear",
     "build:e2e": "EXPO_PUBLIC_DESIGN=1 expo export --platform web --output-dir dist-web",
     "dev": "expo start --port 8081",
     "typecheck": "tsc -p . --noEmit",

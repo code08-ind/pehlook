@@ -23,11 +23,28 @@ for (const [locale, path] of [
     await page.route(HEALTH, (route) => route.abort());
     await page.goto(path);
     await expect(page.getByRole('status')).toHaveText(t['service.down']);
+    const again = page.getByRole('button', { name: t['app.tryAgain'] });
+    await again.click();
+    await expect(page.getByRole('status')).toHaveText(t['service.down']);
+    await page.unroute(HEALTH);
+    await again.click();
+    await expect(page.getByRole('status')).toHaveText(t['service.ok']);
+    await expect(again).toHaveCount(0);
   });
 }
 
-test('the page of example parts is not published', async ({ page }) => {
-  await page.goto('/design');
-  await expect(page.getByText('could not be found')).toBeVisible();
-  await expect(page.getByRole('button')).toHaveCount(0);
-});
+for (const path of ['/design', '/design/dashboard', '/nothing/here']) {
+  test(`${path} is not published, and says so in both languages`, async ({ page, allowError }) => {
+    allowError(/Failed to load resource/);
+    await page.goto(path);
+    for (const t of [words.en, words.hi]) {
+      await expect(page.getByText(t['notFound.title'])).toBeVisible();
+    }
+    await expect(page.getByRole('button')).toHaveCount(0);
+    for (const link of await page.getByRole('link').all()) {
+      await expect(link).toHaveCSS('text-decoration-line', 'none');
+    }
+    await page.getByRole('link', { name: words.hi['notFound.start'] }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+  });
+}

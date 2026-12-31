@@ -3,12 +3,16 @@ export const TRUST_LABELS = ['measured', 'confirmed', 'estimated', 'unknown'] as
 export type Trust = (typeof TRUST_LABELS)[number];
 export type Answer = 'yes' | 'no' | 'unsure';
 
+/** A label this version doesn't know, from the database or old saved data, counts as unknown. */
+const strength = (label: Trust) => {
+  const at = TRUST_LABELS.indexOf(label);
+  return at === -1 ? TRUST_LABELS.length - 1 : at;
+};
+
 /** No facts at all counts as unknown. */
 export function weakestTrust(labels: readonly Trust[]): Trust {
   if (labels.length === 0) return 'unknown';
-  return labels.reduce((weakest, label) =>
-    TRUST_LABELS.indexOf(label) > TRUST_LABELS.indexOf(weakest) ? label : weakest,
-  );
+  return TRUST_LABELS[Math.max(...labels.map(strength))] ?? 'unknown';
 }
 
 /** A `yes` needs every deciding fact to be measured or confirmed. Unknown facts decide nothing. */

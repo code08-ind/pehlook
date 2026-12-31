@@ -11,14 +11,18 @@
       "output": "single",
       "bundler": "metro"
     },
-    "plugins": ["expo-router", "expo-font", "expo-splash-screen"],
+    "plugins": [["expo-router", { "sitemap": false }], "expo-font", "expo-splash-screen"],
     "ios": {
       "bundleIdentifier": "com.roznio.pehlook"
     },
     "android": {
       "package": "com.roznio.pehlook",
       "allowBackup": false,
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     }
   }
 }

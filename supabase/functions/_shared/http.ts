@@ -17,6 +17,33 @@ export class ProblemError extends Error {
   }
 }
 
+/** Reads a JSON body. A body that isn't JSON is the sender's mistake, not ours. */
+export async function readJson(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    throw new ProblemError('INVALID_REQUEST');
+  }
+}
+
+/**
+ * What a log may say about an unexpected error: its kind, its code and where it happened.
+ * Never its message, which can repeat what a person sent, a row or a private link.
+ */
+function describe(error: unknown) {
+  if (!(error instanceof Error)) return { error: 'Unknown error' };
+  const { code } = error as { code?: unknown };
+  return {
+    error: error.constructor.name,
+    ...(typeof code === 'string' && /^[A-Z0-9_]{1,30}$/.test(code) && { code }),
+    at: (error.stack ?? '')
+      .replace(error.message, '')
+      .split('\n')
+      .filter((line) => /^\s+at .+:\d+:\d+\)?$/.test(line))
+      .map((line) => line.trim()),
+  };
+}
+
 // Sign-in travels in a header, never in a cookie, so any website may ask without risk.
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -48,14 +75,13 @@ export function handle(name: string, methods: Partial<Record<Method, Run>>) {
 
     let res: Response;
     try {
-      const run = methods[req.method as Method];
+      const run = Object.hasOwn(methods, req.method) ? methods[req.method as Method] : undefined;
       if (!run) throw new ProblemError('WRONG_METHOD');
       res = Response.json(await run(req), { headers });
     } catch (error) {
       const code = error instanceof ProblemError ? error.code : 'SERVER_ERROR';
       if (code === 'SERVER_ERROR') {
-        const reason = error instanceof Error ? (error.stack ?? error.message) : 'Unknown error';
-        console.error(JSON.stringify({ function: name, requestId, error: reason }));
+        console.error(JSON.stringify({ function: name, requestId, ...describe(error) }));
       }
       const [status, title] = PROBLEMS[code];
       res = new Response(JSON.stringify({ type: 'about:blank', title, status, code, requestId }), {

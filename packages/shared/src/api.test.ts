@@ -12,7 +12,10 @@ const answer = (body: unknown, status = 200) => {
 test('calls the function with the key', async () => {
   const fetch = answer({ status: 'ok', time: '2026-12-30T00:00:00Z' });
   await createApi({ url: 'http://x/', key: 'k' }).health();
-  expect(fetch).toHaveBeenCalledWith('http://x/functions/v1/health', { headers: { apikey: 'k' } });
+  expect(fetch).toHaveBeenCalledWith('http://x/functions/v1/health', {
+    signal: expect.any(AbortSignal),
+    headers: { apikey: 'k' },
+  });
 });
 
 test('a problem becomes an error with words to show', async () => {

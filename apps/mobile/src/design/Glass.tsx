@@ -153,7 +153,7 @@ export function Glass() {
         </ButtonGroup>
 
         <View>
-          <Text variant="display" role="heading">
+          <Text variant="display" role="heading" level={2}>
             Real Cost
           </Text>
           <Text quiet>What it costs to own, by month</Text>

@@ -2,7 +2,7 @@
 
 [Index](README.md) · Previous: [Design doc (UI/UX)](08-UI-UX-Design.md)
 
-**Last updated:** 30 December 2026
+**Last updated:** 31 December 2026
 **Current phase:** 0, Decisions and preparation, alongside 1, Design and foundations
 **Next tasks:** P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
 
@@ -227,6 +227,17 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | P9-08 | Private test of the full app with 100 invited people and real shops | P9-01 to P9-04, P9-07 | Main measures are recorded and major problems fixed | Not started |
 | P9-09 | Final legal review | P9-07 | The lawyer approves in writing | Not started |
 
+**Waiting for the phone.** Written and checked as far as Chrome can show. Try these on the virtual phone in P9-01, then on real phones:
+
+- [ ] The keyboard does not cover the message field or Send (Major in the phase 1 review)
+- [ ] No letters are cut off at 200% text, in English and Hindi (Major in the phase 1 review)
+- [ ] Content does not run under the clock or the bottom bar
+- [ ] Dragging the chart range or the before and after slider does not scroll the page
+- [ ] A touch just above or below a slider still moves it, and an up or down swipe that starts on one scrolls the page
+- [ ] A long message shows whole lines, and text wraps at 200%
+- [ ] TalkBack can change the chart range and the slider
+- [ ] A real loss of signal shows Try again, and a release build opens
+
 **Exit gate:** all Must requirements pass. Every unfinished Should has a product owner's decision.
 
 ### Phase 10: Deployment preparation
@@ -297,6 +308,8 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Decision |
 | --- | --- |
+| 31 Dec 2026 | The virtual phone is not used while building, as in Haikya and Sambhal. It runs once, in phase 9 (P9-01), when the whole app is complete. Until then screens are tested in Chrome, and what only a phone can show is listed under phase 9 |
+| 31 Dec 2026 | GitHub runs what Sambhal's does: the quick checks on every push, and from phase 3 a second job with the database and function tests against a local Supabase. Browser journeys stay on the Mac, before each push and at the end of a phase |
 | 30 Dec 2026 | Staging on Supabase (P1-05), and the alerts that need it (P1-07), wait until the application is built. Until then everything runs on the local backend |
 | 30 Dec 2026 | Android comes first. iPhone testing waits, so Xcode is not needed for now |
 | 30 Dec 2026 | The product owner approved black glass, button groups and chart lines, and the building of pop-up questions and the before and after slider |
@@ -323,6 +336,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
+| 31 Dec 2026 | Reviewed phase 1 with the three agents and fixed what they found: see [the report](reports/phase-1.md). The virtual phone now waits for phase 9 |
 | 30 Dec 2026 | P1-06: built the Lilac and Glass parts for the app and the R4 parts for the website, with one icon family, every state in UI/UX section 9.5, and a page showing them all (`/design/lilac`, `/design/glass` and `/design/camera` in the app, `/design` on the website). Checked in Chrome and on the virtual Android phone, which showed that charts did not redraw when the range moved; fixed. Added pop-up questions and the before and after slider. Rebuilt four reference screens (R1 home and calendar, R2 tasks and chat) and measured them against the pictures: every item starts within 2 units, apart from those moved by the spacing rules, which the test lists. This corrected several text sizes in the design doc. The test runs with `pnpm test:e2e`. Then added R1 detail and R2 call to that test, with flat colours checked on the Lilac calendar and detail screens. Rebuilt the R4 dashboard (`/design/dashboard` on the website, development only) and measured it once by hand: text within 2 units and colours within 3 per channel, except the small words on course cards, which are 14 like other labels and sit about 4 off. R3 is tilted in its picture, so it was compared by eye only (`/design/r3-chart`). R5 shows the same parts as R3 and R4, so it was not rebuilt. **Left:** real product pictures, and a check by someone else |
 | 30 Dec 2026 | Ran the app on a virtual Android phone, where it reaches the local backend. Added journey tests in Chrome, a check on every commit, the three end-of-phase agents, and an Android script that builds only when something native changed |
 | 30 Dec 2026 | Moved the code to Sambhal's layout: Supabase functions replace the NestJS API, the website is exported as plain files for Cloudflare, and shared code is in `packages/shared` and `packages/tokens`. Created the private GitHub repository. Updated the architecture, API, database, backend and frontend documents |
