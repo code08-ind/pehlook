@@ -171,7 +171,10 @@ Deno.test('an export has the data and the photos, and ends when one of them is d
     assertEquals((await ask(person, 'export')).body.code, 'WRONG_STATE', 'one at a time');
     const read = async () => (await send('GET', `me/data-requests/${asked.body.id}`, person)).body;
     await runJobs(sql);
-    await until(async () => (await read()).status === 'done', 'the export is made');
+    await until(
+      async () => (await runJobs(sql), (await read()).status === 'done'),
+      'the export is made',
+    );
 
     const ready = shape.dataRequest.parse(await read());
     assertEquals(
@@ -211,21 +214,23 @@ Deno.test('a large export comes in parts, and a child can ask for one too', () =
   withDatabase(async (sql) => {
     const person = await aShopper();
     const photo = { kind: 'product', mimeType: 'image/jpeg', byteSize: 10 };
-    for (let i = 0; i < 2; i++) await send('POST', 'media', person, photo);
-    // As large as they say, without really sending 80 MB.
-    const [{ storage_key: file }] =
-      (await sql`SELECT storage_key FROM media_assets WHERE id = ${person.photo}`) as unknown as [
-        { storage_key: string },
-      ];
-    const bytes = new Uint8Array((await readFile(file, LIMIT))!);
+    for (let i = 0; i < 3; i++) await send('POST', 'media', person, photo);
+    // Really large, as two parts of 42 and 21 MB. What is inside is not looked at.
+    const bytes = new Uint8Array(21 * 1024 * 1024);
+    for (let at = 0; at < bytes.length; at += 65536) {
+      crypto.getRandomValues(bytes.subarray(at, at + 65536));
+    }
     for (const row of await sql`SELECT id FROM media_assets WHERE owner_user_id = ${person.id} AND status = 'pending'`) {
       await saveFile(`kept/${row.id}`, bytes, 'image/jpeg');
-      await sql`UPDATE media_assets SET status = 'ready', storage_key = ${`kept/${row.id}`}, byte_size = 41943040, expires_at = NULL WHERE id = ${row.id}`;
+      await sql`UPDATE media_assets SET status = 'ready', storage_key = ${`kept/${row.id}`}, byte_size = ${bytes.length}, expires_at = NULL WHERE id = ${row.id}`;
     }
     const { id } = (await ask(person, 'export')).body;
     await runJobs(sql);
     const read = async () => (await send('GET', `me/data-requests/${id}`, person)).body;
-    await until(async () => (await read()).status === 'done', 'all parts are made');
+    await until(
+      async () => (await runJobs(sql), (await read()).status === 'done'),
+      'all parts are made',
+    );
     const { files } = await read();
     assertEquals(
       files.map(({ name }: { name: string }) => name),
@@ -237,8 +242,8 @@ Deno.test('a large export comes in parts, and a child can ask for one too', () =
         ...Object.keys(unzipSync(new Uint8Array(await (await fetch(url)).arrayBuffer()))),
       );
     }
-    assertEquals(inside.filter((name) => name.startsWith('photos/')).length, 3, 'each photo once');
-    assertEquals(new Set(inside).size, 4);
+    assertEquals(inside.filter((name) => name.startsWith('photos/')).length, 4, 'each photo once');
+    assertEquals(new Set(inside).size, 5);
 
     const child = await signIn();
     assertEquals((await ask(child, 'export')).status, 202);
@@ -261,5 +266,48 @@ Deno.test('only the timer can start the jobs, and it really does', () =>
     const [job] = await sql`SELECT schedule, command FROM cron.job WHERE jobname = 'privacy'`;
     assertEquals(job!.schedule, '*/5 * * * *');
     assertMatch(job!.command, /call_jobs/);
+  }),
+);
+
+Deno.test('three exports a day, and a repeat or a refusal costs none', () =>
+  withDatabase(async (sql) => {
+    const person = await signIn();
+    for (let round = 0; round < 3; round++) {
+      const key = crypto.randomUUID();
+      const same = await Promise.all([1, 2].map(() => ask(person, 'export', key)));
+      for (let again = 0; again < 3; again++) same.push(await ask(person, 'export', key));
+      assertEquals(
+        same.map(({ status }) => status),
+        [202, 202, 202, 202, 202],
+      );
+      assertEquals(new Set(same.map(({ body }) => body.id)).size, 1);
+      // One is being made, and after the third the day is over as well.
+      assertEquals((await ask(person, 'export')).status, round < 2 ? 409 : 429);
+      await sql`UPDATE data_requests SET status = 'failed' WHERE id = ${same[0]!.body.id}`;
+    }
+    const refused = await ask(person, 'export');
+    assertEquals([refused.status, refused.body.code], [429, 'TOO_MANY_REQUESTS']);
+    const wait = Number(refused.headers.get('retry-after'));
+    assert(wait > 86_000 && wait <= 86_400);
+  }),
+);
+
+Deno.test('an export of more files than one call makes goes on at once, by itself', () =>
+  withDatabase(async (sql) => {
+    const person = await aShopper();
+    // Six photos that say they are large, so that each gets its own ZIP file.
+    for (let i = 0; i < 6; i++) {
+      const file = `kept/${crypto.randomUUID()}`;
+      await saveFile(file, new Uint8Array([1]), 'image/jpeg');
+      await sql`INSERT INTO media_assets (owner_user_id, kind, storage_key, mime_type, byte_size, status)
+        VALUES (${person.id}, 'product', ${file}, 'image/jpeg', 42000000, 'ready')`;
+    }
+    // Only this one waits, and the timer itself has nothing else to start with.
+    await sql`UPDATE data_requests SET status = 'failed' WHERE kind = 'export' AND status IN ('open', 'running')`;
+    const { id } = (await ask(person, 'export')).body;
+    await runJobs(sql);
+    const read = async () => (await send('GET', `me/data-requests/${id}`, person)).body;
+    await until(async () => (await read()).status === 'done', 'the other files are made too');
+    assertEquals((await read()).files.length, 6);
   }),
 );

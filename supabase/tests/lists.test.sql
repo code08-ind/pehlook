@@ -1,7 +1,7 @@
 -- Lists, totals, the Honest No, and things people own.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(38);
 delete from auth.users;
 truncate public.users, public.shops, public.products, public.rate_limits, public.app_settings cascade;
 
@@ -44,6 +44,10 @@ select is(list_totals(pg_temp.n(1), array[pg_temp.l()]), '{}', 'an empty list ha
 select pg_temp.put(30);
 select is(pg_temp.total(), '1 items, 3000000, 0 unknown', 'the shop''s price now, not the one seen');
 select is((select offer_id from list_items), pg_temp.n(40), 'with the offer it was scanned from');
+insert into scans (user_id, method, status, variant_id) values (pg_temp.n(1), 'barcode', 'confirmed', pg_temp.n(30));
+delete from list_items;
+select pg_temp.put(30);
+select is((select offer_id from list_items), pg_temp.n(40), 'also when its barcode was scanned later');
 select pg_temp.put(31);
 select is(pg_temp.total(), '2 items, 3080000, 0 unknown', 'without an offer, the last price seen');
 select pg_temp.put(33);

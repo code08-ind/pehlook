@@ -242,3 +242,27 @@ Deno.test('a wrong request is refused, and so are too many', async () => {
   assertEquals([refused.status, refused.body.code], [429, 'TOO_MANY_REQUESTS']);
   assert(Number(refused.headers.get('retry-after')) > 3000);
 });
+
+Deno.test('an upload link ends after 10 minutes', async () => {
+  const person = await anAdult();
+  const { body } = await ask(person);
+  const url = new URL(body.upload.url);
+  assertEquals(url.searchParams.get('X-Amz-Expires'), '600');
+  const left = Date.parse(body.upload.expiresAt) - Date.now();
+  assert(left > 580_000 && left <= 600_000, String(left));
+
+  // The same link as it was signed a little less, and a little more, than 10 minutes ago.
+  const signedAgo = async (seconds: number) => {
+    const old = new URL(url.origin + url.pathname);
+    old.searchParams.set('X-Amz-Expires', '600');
+    const datetime = new Date(Date.now() - seconds * 1000).toISOString().replace(/[:-]|\.\d+/g, '');
+    const signed = await storage.sign(old, {
+      method: 'PUT',
+      headers: body.upload.headers,
+      aws: { signQuery: true, datetime },
+    });
+    return { ...body, upload: { ...body.upload, url: signed.url } };
+  };
+  assertEquals(await send(await signedAgo(570)), 200);
+  assertNotEquals(await send(await signedAgo(610)), 200);
+});

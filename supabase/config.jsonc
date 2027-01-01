@@ -3,7 +3,7 @@
   "project_id": "pehlook",
 
   // Ports start with 583, so Pehlook can run beside the other projects on this Mac.
-  "api": { "enabled": true, "port": 58321, "schemas": ["public"], "max_rows": 100 },
+  "api": { "enabled": true, "port": 58321, "schemas": ["public"], "max_rows": 1000 },
   "db": {
     "port": 58322,
     "shadow_port": 58320,
@@ -22,7 +22,7 @@
   // Stands in for Cloudflare R2, which speaks the same language (S3).
   "storage": {
     "enabled": true,
-    "file_size_limit": "15MiB",
+    "file_size_limit": "100MiB",
     "s3_protocol": { "enabled": true },
     "buckets": { "photos": { "public": false }, "previews": { "public": false } },
   },

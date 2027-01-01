@@ -91,12 +91,17 @@ export async function expectFile(key: string) {
 
 /** Ready photos by ID, whoever owns them. */
 export async function findReady(ids: string[]): Promise<Row[]> {
-  const { data } = await db()
-    .from('media_assets')
-    .select('id, kind, status, storage_key, mime_type, width_px, height_px, expires_at')
-    .in('id', ids)
-    .eq('status', 'ready')
-    .returns<Row[]>()
-    .throwOnError();
-  return data;
+  const rows: Row[] = [];
+  // In steps, because all IDs go into one address.
+  for (let at = 0; at < ids.length; at += 100) {
+    const { data } = await db()
+      .from('media_assets')
+      .select('id, kind, status, storage_key, mime_type, width_px, height_px, expires_at')
+      .in('id', ids.slice(at, at + 100))
+      .eq('status', 'ready')
+      .returns<Row[]>()
+      .throwOnError();
+    rows.push(...data);
+  }
+  return rows;
 }

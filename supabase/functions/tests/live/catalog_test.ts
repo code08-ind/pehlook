@@ -157,8 +157,16 @@ Deno.test('photo: only their own, of a product, and ready', async () => {
     409,
     'WRONG_STATE',
   ]);
-  await asService('PATCH', `rate_limits?key=eq.photo-scan:${ravi.id}`, { used: 60 });
-  assertEquals((await scan(ravi, { method: 'photo', mediaId })).status, 429);
+
+  // Each photo that is read counts, and a repeat of a finished scan reads nothing.
+  const own = { method: 'photo', mediaId: await aPhoto(ravi) };
+  const key = crypto.randomUUID();
+  const counted = `rate_limits?key=eq.photo-scan:${ravi.id}`;
+  for (let i = 0; i < 3; i++) assertEquals((await scan(ravi, own, key)).status, 201);
+  assertEquals((await asService('GET', counted)).body[0].used, 1);
+  await asService('PATCH', counted, { used: 60 });
+  assertEquals((await scan(ravi, own)).status, 429);
+  assertEquals((await scan(ravi, own, key)).status, 201, 'the finished one can still be read');
 });
 
 Deno.test('link: a known address is suggested, and no page is opened', async () => {

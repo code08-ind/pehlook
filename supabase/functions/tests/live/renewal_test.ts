@@ -22,3 +22,15 @@ Deno.test('renewing gives new tokens, and using an old one again ends the sign-i
   await wait(10.5);
   assertEquals((await renew(third.body.refresh_token)).status, 400, 'and can not come back');
 });
+
+Deno.test(
+  'the last token before this one still works, for a phone that lost the answer',
+  async () => {
+    // The sign-in service allows this on purpose, and we can't change it: see docs/04-API-Design.md.
+    const first = await signIn();
+    const second = await renew(first.refresh);
+    await wait(10.5);
+    const again = await renew(first.refresh);
+    assertEquals([again.status, again.body.refresh_token], [200, second.body.refresh_token]);
+  },
+);

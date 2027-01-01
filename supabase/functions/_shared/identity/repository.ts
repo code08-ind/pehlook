@@ -45,6 +45,20 @@ export async function saveMe(userId: string, changes: Changes) {
   await db().rpc('save_me', { p_user: userId, p_changes: changes }).throwOnError();
 }
 
+/** As `countTurn`, for a request with a retry key: sending the same one again is not another try. */
+export async function countNew(
+  userId: string,
+  key: string,
+  action: string,
+  limit: number,
+  window: string,
+) {
+  const { data: repeat } = await db()
+    .rpc('is_repeat', { p_user: userId, p_key: key })
+    .throwOnError();
+  if (!repeat) await countTurn(`${action}:${userId}`, limit, window);
+}
+
 /** Counts one action, such as an upload. Refuses it when there were too many. */
 export async function countTurn(key: string, limit: number, window: string) {
   const { data: wait } = await db()

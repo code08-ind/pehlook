@@ -21,7 +21,7 @@ A JSON REST API, used by the mobile app and the website. Each function is named 
 ## 2. Sign-in and access
 
 - Access tokens last 15 minutes and go in `Authorization: Bearer <token>`.
-- Refresh tokens last 30 days and change on every use. Using an old one again after 10 seconds signs out that whole token family, and our own functions refuse its access token at once.
+- Refresh tokens last 30 days and change on every use. Using an old one again after 10 seconds signs out that whole token family, and our own functions refuse its access token at once. One exception belongs to the sign-in service and can't be switched off: the token just before the newest one still works, and returns the newest, so that a phone that lost the answer is not signed out. **The risk:** somebody who steals a token can go on using it beside its owner, as long as both keep renewing in turn. It is found only if one of them uses a token that is two renewals old. Signing out ends it for both. The phone keeps the token in its locked storage; the website keeps it in `sessionStorage`, which any script on the page could read, so the website must never run foreign scripts.
 - There are no passwords. The database empties any password the sign-in service would save, and an address counts only after its code was used.
 - Every request also checks that the sign-in still exists, so signing out, pausing or deleting an account works at once, not after 15 minutes.
 - Supabase Auth issues and renews both tokens. The phone keeps them in Keychain or Keystore. The website keeps them in `sessionStorage`, so closing the tab signs out.
@@ -52,11 +52,10 @@ Asking for something that belongs to another user returns `404`, so the API neve
 
 ```json
 {
-  "type": "https://docs.<domain>/errors/photo-too-dark",
+  "type": "about:blank",
   "title": "The photo is too dark",
   "status": 422,
   "code": "PHOTO_TOO_DARK",
-  "detail": "Move closer to a window or turn on a light.",
   "requestId": "0193f0c2-7a51-7cc0-9d57-1f0a5b1d2e3f"
 }
 ```
@@ -69,6 +68,7 @@ Asking for something that belongs to another user returns `404`, so the API neve
 | 403 | `CONSENT_REQUIRED` | The needed consent is missing |
 | 403 | `ADULTS_ONLY` | Adult declaration is missing |
 | 403 | `ACCOUNT_PAUSED` | Staff paused the account |
+| 403 | `FORBIDDEN` | Not for you, such as the timer's address |
 | 404 | `NOT_FOUND` | Missing, or not yours |
 | 405 | `WRONG_METHOD` | The address exists, but not for this method |
 | 409 | `IDEMPOTENCY_CONFLICT` | Same key, different body |
@@ -77,7 +77,8 @@ Asking for something that belongs to another user returns `404`, so the API neve
 | 422 | `PHOTO_TOO_DARK`, `PHOTO_BLURRED`, `PHOTO_CROPPED` | Photo problem the user can fix |
 | 422 | `PHOTO_UNREADABLE` | Damaged, or not a JPEG, PNG, WebP or HEIC photo |
 | 422 | `PHOTO_NOT_ALLOWED` | Fails the safety rules |
-| 429 | `TOO_MANY_REQUESTS` | Wait for `Retry-After` seconds |
+| 429 | `TOO_MANY_REQUESTS` | Wait for `Retry-After` seconds. Repeating a request with the same key doesn't count |
+| 500 | `SERVER_ERROR` | Our fault. Trying again may help |
 | 503 | `PREVIEWS_PAUSED` | AI providers are unavailable |
 
 **Rate limits (proposed)**
@@ -148,7 +149,7 @@ The three consent addresses all return the current `policyVersion` and one item 
 | `POST /scans` † | Scan by QR, barcode, photo or link | User |
 | `GET /scans` | Store history, by shop or date: `shopId`, `from` and `to`, which are times with a time zone. Scans that found nothing are left out | User |
 | `GET /scans/{id}` | Read matching status and candidates | User |
-| `DELETE /scans/{id}` | Remove a scan from history. An item it added stays | User |
+| `DELETE /scans/{id}` | Remove a scan from history. An item it added stays, and its photo goes if nothing else shows it | User |
 | `POST /scans/{id}/confirm` | Choose a candidate or save a new item | User |
 | `GET /tags/{code}` | Open a shop QR tag | Public |
 | `POST /products` † | Save Any Item | User |
@@ -175,7 +176,7 @@ The three consent addresses all return the current `policyVersion` and one item 
 | `GET /owned-items` | List owned items | User |
 | `POST /owned-items` † | Add an owned item, bill or warranty | User |
 | `PATCH /owned-items/{id}` | Change an owned item | User |
-| `DELETE /owned-items/{id}` | Delete an owned item, and its bill if no other item needs it | User |
+| `DELETE /owned-items/{id}` | Delete an owned item, with its photo and bill if nothing else shows them | User |
 
 ### 4.5 Previews (FR-03, FR-04, FR-11 to FR-16, FR-19, FR-20, FR-30, FR-32, FR-33, FR-36)
 
@@ -412,7 +413,7 @@ Only `name` and `group` are needed. A fact's `source` is `user_tape`, `user_type
 }
 ```
 
-`creditsLeft` is the person's free and paid previews added together. `sponsorTag` is the shop's tag that the item was scanned from. The shop pays if the item is on that tag and its plan has previews left. If not, the person pays, without an error. `light` is `daylight`, `tube_light`, `warm_evening` or `shade`. A space needs a photo, or the answer is `409`.
+`creditsLeft` is the person's free and paid previews added together. `sponsorTag` is the shop's tag that the item was scanned from. The shop pays if the item is on that tag and its plan has previews left. If not, the person pays, without an error. An outfit has each item once. `light` is `daylight`, `tube_light`, `warm_evening` or `shade`. A space needs a photo, or the answer is `409`.
 
 | `kind` | Needs | Used for |
 | --- | --- | --- |

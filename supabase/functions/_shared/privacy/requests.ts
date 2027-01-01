@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { db } from '../db.ts';
 import { ProblemError } from '../http.ts';
-import { countTurn } from '../identity/repository.ts';
 import { viewLink } from '../media/files.ts';
 
 /** `POST /me/data-requests` */
@@ -9,6 +8,7 @@ export const newRequest = z.strictObject({ kind: z.enum(['export', 'delete_accou
 
 const LINK_SECONDS = 300;
 const EXPORTS_A_DAY = 3;
+const DAY_MS = 86_400_000;
 
 interface Row {
   id: string;
@@ -68,12 +68,33 @@ export async function readRequest(userId: string, id: string): Promise<DataReque
   };
 }
 
+/** Counts the exports themselves, so that a repeat or a refused request costs nothing. */
+async function limitExports(userId: string, key: string) {
+  const [repeat, { data: recent }] = await Promise.all([
+    db().rpc('is_repeat', { p_user: userId, p_key: key }).throwOnError(),
+    db()
+      .from('data_requests')
+      .select('requested_at')
+      .eq('user_id', userId)
+      .eq('kind', 'export')
+      .gt('requested_at', new Date(Date.now() - DAY_MS).toISOString())
+      .order('requested_at', { ascending: false })
+      .limit(EXPORTS_A_DAY)
+      .returns<{ requested_at: string }[]>()
+      .throwOnError(),
+  ]);
+  const oldest = recent[EXPORTS_A_DAY - 1];
+  if (repeat.data || !oldest) return;
+  const wait = Date.parse(oldest.requested_at) + DAY_MS - Date.now();
+  throw new ProblemError('TOO_MANY_REQUESTS', Math.max(1, Math.ceil(wait / 1000)));
+}
+
 export async function askRequest(
   userId: string,
   key: string,
   { kind }: z.infer<typeof newRequest>,
 ): Promise<DataRequest> {
-  if (kind === 'export') await countTurn(`export:${userId}`, EXPORTS_A_DAY, '1 day');
+  if (kind === 'export') await limitExports(userId, key);
   const { data } = await db()
     .rpc('ask_data_request', { p_user: userId, p_key: key, p_kind: kind })
     .throwOnError();

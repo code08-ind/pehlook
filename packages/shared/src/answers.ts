@@ -67,7 +67,15 @@ export const previewHistory = pageOf(
   z.strictObject({
     id,
     kind: z.string(),
-    status: z.enum(['queued', 'generating', 'checking', 'ready', 'declined', 'failed']),
+    status: z.enum([
+      'queued',
+      'checking_input',
+      'generating',
+      'checking_output',
+      'ready',
+      'declined',
+      'failed',
+    ]),
     image: link.nullable(),
     products: z.array(product),
     createdAt: time,

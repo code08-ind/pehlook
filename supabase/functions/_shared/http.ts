@@ -48,10 +48,20 @@ export class ProblemError extends Error {
   }
 }
 
+/** The database can't keep an empty character or half of an emoji. */
+function storable(key: string, value: unknown) {
+  for (const text of [key, value]) {
+    if (typeof text === 'string' && (text.includes('\0') || !text.isWellFormed())) {
+      throw new TypeError('Not text');
+    }
+  }
+  return value;
+}
+
 /** Reads a JSON body. A body that isn't JSON is the sender's mistake, not ours. */
 export async function readJson(req: Request): Promise<unknown> {
   try {
-    return await req.json();
+    return JSON.parse(await req.text(), storable);
   } catch {
     throw new ProblemError('INVALID_REQUEST');
   }

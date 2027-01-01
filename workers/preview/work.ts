@@ -85,6 +85,8 @@ export async function work(
   try {
     at('taken');
     if (!tries.length) {
+      // Consent may have been withdrawn since the job was taken, and this shows the photo to others.
+      await call('check_preview', own);
       const reason = await maker.inspect(job, limit());
       if (reason) return await end('declined', reason);
     }

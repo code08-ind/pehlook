@@ -1,7 +1,7 @@
 -- Deletion and export: nothing of a person stays, and nothing of theirs is forgotten.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(49);
 delete from auth.users;
 truncate public.users, public.shops, public.products, public.rate_limits, public.app_settings,
   public.file_deletions, public.audit_events cascade;
@@ -135,6 +135,18 @@ update media_assets set status = 'ready' where id = pg_temp.n(56);
 update data_requests set tries = 5, taken_until = now() where id = :'ravi_id';
 select is(take_data_request(), null, 'after five tries it is given up');
 select is((select status from data_requests where id = :'ravi_id'), 'failed', 'and says so');
+update data_requests set status = 'running', tries = 5, taken_until = now() where id = :'ravi_id';
+insert into export_parts (request_id, number, media_ids, storage_key) values (:'ravi_id', 9, '{}', 'exports/half/1.zip');
+select take_data_request();
+select ok(not exists (select from export_parts where request_id = :'ravi_id')
+  and exists (select from file_deletions where storage_key = 'exports/half/1.zip'), 'without keeping the files that were made');
+-- As when the photo was being deleted in the same moment as the parts were divided.
+update data_requests set status = 'running' where id = :'ravi_id';
+update media_assets set status = 'deleted' where id = pg_temp.n(56);
+insert into export_parts (id, request_id, number, media_ids) values (pg_temp.n(99), :'ravi_id', 1, array[pg_temp.n(56)]);
+select is(finish_export_part(pg_temp.n(99), 'exports/x/2.zip', 1), false, 'a file with a photo that is gone is refused');
+update media_assets set status = 'ready' where id = pg_temp.n(56);
+update data_requests set status = 'failed' where id = :'ravi_id';
 
 -- One photo and one preview
 select throws_ok('select delete_preview(pg_temp.n(2), pg_temp.n(63))', 'PH004', null, 'not another person''s preview');
@@ -153,10 +165,24 @@ select ok(exists (select from file_deletions where storage_key = 'made/' || pg_t
   'a try is deleted when no worker can still save it');
 rollback to one;
 
+-- Photos that nothing shows
+insert into media_assets (id, owner_user_id, kind, storage_key, mime_type, status) values
+  (pg_temp.n(58), pg_temp.n(2), 'product', 'kept/only', 'image/jpeg', 'ready'),
+  (pg_temp.n(59), pg_temp.n(2), 'product', 'kept/both', 'image/jpeg', 'ready');
+insert into owned_items (id, user_id, product_group, name, photo_media_id) values
+  (pg_temp.n(76), pg_temp.n(2), 'decor', 'One', pg_temp.n(58)), (pg_temp.n(77), pg_temp.n(2), 'decor', 'Two', pg_temp.n(59));
+insert into scans (id, user_id, method, media_id) values (pg_temp.n(78), pg_temp.n(2), 'photo', pg_temp.n(59));
+select throws_ok('select delete_scan(pg_temp.n(1), pg_temp.n(78))', 'PH004', null, 'not another person''s scan');
+select is(delete_scan(pg_temp.n(2), pg_temp.n(78)), '{}', 'a photo that something still shows stays');
+select ok('kept/only' = any (delete_owned_item(pg_temp.n(2), pg_temp.n(76)))
+  and 'kept/both' = any (delete_owned_item(pg_temp.n(2), pg_temp.n(77))), 'and goes with the last thing that showed it');
+rollback to one;
+
 -- The account
+insert into data_requests (id, user_id, kind) values (pg_temp.n(98), pg_temp.n(1), 'export');
 create temp table bye as select ask_data_request(pg_temp.n(1), pg_temp.n(103), 'delete_account') as id;
 select is((select count(*)::int from signed_in(pg_temp.n(1), pg_temp.n(5))), 0, 'signed out at once');
-select is(take_data_request(), null, 'requests that had begun may end first');
+select is(take_data_request(), null, 'requests that had begun may end first, and no export begins');
 select throws_ok('select erase_user((select id from bye))', 'PH002', null, 'nobody erases out of turn');
 update data_requests set requested_at = now() - interval '4 minutes' where id = (select id from bye);
 select is(take_data_request() ->> 'userId', pg_temp.n(1)::text, 'then it begins');
@@ -169,6 +195,7 @@ select is((select to_jsonb(u) - array['id', 'created_at', 'updated_at', 'deleted
   '{"email": null, "display_name": null, "locale": "en-IN", "adult_declared_at": null, "status": "deleted"}', 'and that row is empty');
 select ok((select count(*) = 1 from products where id = pg_temp.n(22) and created_by_user_id is null), 'what everyone uses stays');
 select ok((select count(*) = 1 from abuse_reports where reporter_user_id is null), 'and so does a report, without a name');
+select is((select status from data_requests where id = pg_temp.n(98)), 'failed', 'an export that waited is no longer waited for');
 select is((select status from media_assets where id = pg_temp.n(55)), 'deleted', 'a picture that Ravi made with them is gone');
 
 -- Every hour

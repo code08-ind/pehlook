@@ -6,6 +6,8 @@ import { deleteDueFiles } from '../_shared/privacy/files.ts';
 
 /** A call stops taking new work after this, well before the 150 seconds a function may run. */
 const WORK_MS = 60_000;
+/** A hosted function gets 2 seconds of processor time, and a ZIP file takes up to a quarter of one. */
+const PARTS_A_CALL = 4;
 
 interface Work {
   id: string;
@@ -33,7 +35,7 @@ Deno.serve(
         await onlyTimer(req);
         const until = Date.now() + WORK_MS;
         const done = { accounts: 0, exportParts: 0, failed: 0, files: 0 };
-        while (Date.now() < until) {
+        while (Date.now() < until && done.exportParts < PARTS_A_CALL) {
           const { data } = await db().rpc('take_data_request').throwOnError();
           const request = data as Work | null;
           if (!request) break;
@@ -49,6 +51,7 @@ Deno.serve(
           }
         }
         done.files = await deleteDueFiles(until);
+        if (done.exportParts === PARTS_A_CALL) await db().rpc('call_jobs').throwOnError();
         return done;
       }),
     },

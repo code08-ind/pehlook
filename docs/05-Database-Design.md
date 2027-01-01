@@ -707,6 +707,7 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | `20270107100000_credits.sql` | `open_account`, which also starts a new month, `take_credit`, `read_credits`, `credit_accounts.free_month`, and triggers that keep balances equal to their entries and give a credit back. `credit_mismatches` runs every night |
 | `20270108100000_lists.sql` | `create_list`, `put_list_item`, `priced_items`, `list_totals`, `list_doubts` (the Honest No) and `save_owned_item`; `list_items.added_at` and `owned_items.created_at` |
 | `20270109100000_privacy.sql` | `file_deletions` and the triggers that fill it, `export_parts`, `delete_photo`, `delete_preview`, `ask_data_request`, `personal_data`, `erase_user` and `clean_up` |
+| `20270110100000_phase_3_review.sql` | What the reviews found: one order for all locks, `drop_unused_photo`, `delete_owned_item`, `delete_scan`, `check_preview` and `is_repeat` |
 
 ## 11. Rules the database enforces
 

@@ -215,6 +215,24 @@ Deno.test('withdrawing consent while it is made stops it and deletes the picture
   ]);
 });
 
+Deno.test(
+  'a photo is shown to nobody once consent is withdrawn, not even to check it',
+  async () => {
+    const person = await aShopper();
+    const job = await jobOf(await start(person));
+    await send('DELETE', 'me/consents/preview_processing', person);
+    let seen = false;
+    const maker = {
+      ...testMaker,
+      inspect: () => {
+        seen = true;
+        return Promise.resolve(null);
+      },
+    };
+    assertEquals([await work(job, maker), seen], ['stopped', false]);
+  },
+);
+
 Deno.test('a waiting preview can be cancelled, one being made cannot', async () => {
   const person = await aShopper();
   const [waiting, busy] = [await start(person), await start(person)];

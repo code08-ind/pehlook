@@ -30,7 +30,10 @@ export const newPreview = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('outfit'),
     subjectMediaId: id,
-    items: items(2, 6),
+    // Each item once: nobody wears the same shirt twice.
+    items: items(2, 6).refine(
+      (all) => new Set(all.map(({ variantId }) => variantId)).size === all.length,
+    ),
     sponsorTag,
     options,
   }),

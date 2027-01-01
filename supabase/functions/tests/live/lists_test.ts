@@ -188,7 +188,7 @@ Deno.test('owned things keep their photo, bill and warranty', async () => {
   assertEquals(await billStatus(billMediaId!), 404, 'replaced, so deleted');
   await send('DELETE', `owned-items/${second.id}`, person);
   assertEquals(await billStatus(otherBill!), 404, 'deleted with its last item');
-  assertEquals(await billStatus(photoMediaId!), 200);
+  assertEquals(await billStatus(photoMediaId!), 404, 'and so is a photo that nothing shows');
 });
 
 Deno.test('another person, a child and a guest get nothing', async () => {

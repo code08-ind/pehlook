@@ -143,13 +143,14 @@ async function match(
 export async function scanItem(userId: string, key: string, scan: NewScan): Promise<Scan> {
   let photo: Photo | null = null;
   if (scan.method === 'photo') {
-    await countTurn(`photo-scan:${userId}`, PHOTO_SCANS_AN_HOUR, '1 hour');
     // Before the key is used up, so the same request works once the photo is there.
     photo = await openPhoto(userId, scan.mediaId, 'product');
   }
   const id = await startScan(userId, key, scan);
   // A repeat finds a finished scan. If the first try broke halfway, this one finishes it.
   if ((await theirs(userId, id)).status === 'matching') {
+    // Here, because each reading of a photo costs money. A repeat of a finished scan reads nothing.
+    if (photo) await countTurn(`photo-scan:${userId}`, PHOTO_SCANS_AN_HOUR, '1 hour');
     await moveScan(userId, id, 'matching', await match(userId, scan, photo));
   }
   return readScan(userId, id);

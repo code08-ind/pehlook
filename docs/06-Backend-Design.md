@@ -266,11 +266,11 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 
 - **Upload:** location and device data are removed before a photo is used, by `_shared/media/clean.ts`, when the app says the upload is complete. It copies only the parts of the file it knows to be picture, its turn and its colours, so unknown data never stays. The file that came is under `new/` and is never shown; the cleaned one is under `kept/`.
 - **Storage settings:** the R2 bucket is private, has a rule that deletes `new/` after one day, and lets the website send `PUT` with `Content-Type`.
-- **Withdrawn consent:** new use stops at once, and queued jobs are cancelled. The database enforces it: a worker must save each try in `preview_attempts` *before* it sends a photo to an AI provider, and is refused there. Finished previews stay until the person deletes them. The credit of a cancelled preview goes back.
+- **Withdrawn consent:** new use stops at once, and queued jobs are cancelled. The database enforces it: a worker must save each try in `preview_attempts` *before* it sends a photo to an AI provider, and is refused there. `check_preview` does the same before the first look at the photo. Finished previews stay until the person deletes them. The credit of a cancelled preview goes back.
 - **Whole Occasion:** if someone withdraws, the shared picture is deleted and must be made again without them.
 - **The timer:** every 5 minutes the database calls `POST /jobs/privacy`, if there is something to do. It deletes due files and works on requests. Its address and secret are in Supabase's vault.
 - **Deletion:** files first, then rows, following the [database order](05-Database-Design.md#13-keeping-and-deleting-data). Usually done within 10 minutes; the limit is 24 hours.
-- **Export:** private ZIP files with `data.json` and the photos, each of about 40 MB, available for 7 days. Three a day at most. Deleting a photo or preview also deletes an export with a copy of it.
+- **Export:** private ZIP files with `data.json` and the photos, each of about 40 MB, available for 7 days. Three a day at most. One call makes four files and then asks for the next call itself. Deleting a photo or preview also deletes an export with a copy of it.
 
 ## 10. Testing
 

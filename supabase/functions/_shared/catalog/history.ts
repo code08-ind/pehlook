@@ -2,11 +2,12 @@ import { z } from 'zod';
 import { db } from '../db.ts';
 import { ProblemError } from '../http.ts';
 import { afterCursor, type Page, paged, type Paged } from '../pages.ts';
+import { deleteFiles } from '../privacy/files.ts';
+import { moment } from '../times.ts';
 import { type Shop, shopsOfOffers } from '../shops/tags.ts';
 import type { Found } from './schemas.ts';
 import { showVariants } from './service.ts';
 
-const moment = z.iso.datetime({ offset: true });
 const filters = z.object({
   shopId: z.uuid().optional(),
   /** With its own time zone, because only the app knows which day the person means. */
@@ -79,15 +80,9 @@ export async function readHistory(
   );
 }
 
-/** Takes a scan out of the history. An item it added stays. */
+/** Takes a scan out of the history. An item it added stays, and so does a photo that the item shows. */
 export async function deleteScan(userId: string, id: string) {
-  const { data } = await db()
-    .from('scans')
-    .delete()
-    .eq('user_id', userId)
-    .eq('id', id)
-    .select('id')
-    .throwOnError();
-  if (!data.length) throw new ProblemError('NOT_FOUND');
+  const { data } = await db().rpc('delete_scan', { p_user: userId, p_id: id }).throwOnError();
+  await deleteFiles(data);
   return { id, status: 'deleted' };
 }

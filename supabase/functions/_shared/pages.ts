@@ -11,7 +11,9 @@ export interface Paged<T> {
   nextCursor: string | null;
 }
 
-const place = z.tuple([z.iso.datetime({ offset: true }), z.uuid()]);
+// As the database writes it, with more digits than a Date can hold.
+const written = z.iso.datetime({ offset: true }).regex(/^2[01]\d\d-.*\+00:00$/);
+const place = z.tuple([written, z.uuid()]);
 
 /** Reads `?limit=20&cursor=...` */
 export function pageOf(req: Request): Page {

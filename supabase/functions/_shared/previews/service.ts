@@ -2,7 +2,7 @@ import { creditsLeft, wasReturned } from '../billing/credits.ts';
 import { tagOf } from '../catalog/codes.ts';
 import { sizesOf, showVariants } from '../catalog/service.ts';
 import { ProblemError } from '../http.ts';
-import { countTurn } from '../identity/repository.ts';
+import { countNew } from '../identity/repository.ts';
 import { photoLinks } from '../media/service.ts';
 import { deleteFiles } from '../privacy/files.ts';
 import { type Page, paged, type Paged } from '../pages.ts';
@@ -57,7 +57,7 @@ async function show(userId: string, row: Row): Promise<Preview> {
 }
 
 export async function askPreview(userId: string, key: string, preview: NewPreview) {
-  await countTurn(`preview:${userId}`, PREVIEWS_A_MINUTE, '1 minute');
+  await countNew(userId, key, 'preview', PREVIEWS_A_MINUTE, '1 minute');
   const { sponsorTag, ...rest } = preview;
   // The tag may come as the address in the QR. One that pays for nothing is no error.
   const tag = tagOf(sponsorTag ?? '');

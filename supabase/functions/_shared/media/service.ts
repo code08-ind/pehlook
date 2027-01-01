@@ -1,5 +1,5 @@
 import { ProblemError } from '../http.ts';
-import { countTurn } from '../identity/repository.ts';
+import { countNew } from '../identity/repository.ts';
 import { deleteFiles } from '../privacy/files.ts';
 import { clean } from './clean.ts';
 import { deleteFile, readFile, saveFile, uploadLink, viewLink } from './files.ts';
@@ -48,7 +48,7 @@ async function shown(row: Row): Promise<Photo> {
 }
 
 export async function askUpload(userId: string, key: string, photo: NewPhoto) {
-  await countTurn(`upload:${userId}`, UPLOADS_AN_HOUR, '1 hour');
+  await countNew(userId, key, 'upload', UPLOADS_AN_HOUR, '1 hour');
   const { id, status } = await theirs(userId, await startUpload(userId, key, photo));
   // A new link for a photo that has arrived would only leave a file behind.
   if (status !== 'pending') throw new ProblemError('WRONG_STATE');

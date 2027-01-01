@@ -3,7 +3,9 @@ import { factChanges, facts } from '../catalog/facts.ts';
 import { GROUPS, type Link } from '../catalog/schemas.ts';
 import { db } from '../db.ts';
 import { ProblemError } from '../http.ts';
-import { deletePhoto, photoLinks } from '../media/service.ts';
+import { photoLinks } from '../media/service.ts';
+import { deleteFiles } from '../privacy/files.ts';
+import { day } from '../times.ts';
 import { afterCursor, type Page, paged, type Paged } from '../pages.ts';
 
 const name = z.string().trim().min(1).max(120);
@@ -14,8 +16,8 @@ const links = {
   photoMediaId: z.uuid().nullable(),
   /** A `document` photo. */
   billMediaId: z.uuid().nullable(),
-  purchasedOn: z.iso.date().nullable(),
-  warrantyEndsOn: z.iso.date().nullable(),
+  purchasedOn: day.nullable(),
+  warrantyEndsOn: day.nullable(),
 };
 
 /** `POST /owned-items` */
@@ -116,44 +118,31 @@ async function save(userId: string, key: string | null, id: string | null, item:
 export const addOwned = (userId: string, key: string, item: z.infer<typeof newOwned>) =>
   save(userId, key, null, item);
 
-/**
- * A bill goes with the last item that needs it: nothing else shows a bill, so nobody could find and
- * delete it later. One bill can be for several things.
- */
-async function dropBill(userId: string, bill: string, except: string) {
-  const { count } = await db()
-    .from('owned_items')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('bill_media_id', bill)
-    .neq('id', except)
-    .is('deleted_at', null)
-    .throwOnError();
-  if (!count) await deletePhoto(userId, bill);
-}
-
 export async function changeOwned(
   userId: string,
   id: string,
   changes: z.infer<typeof ownedChanges>,
 ) {
-  const { bill_media_id: before } = await theirs(userId, id);
+  const before = await theirs(userId, id);
   const item = await save(userId, null, id, changes);
-  if (before && changes.billMediaId !== undefined && changes.billMediaId !== before) {
-    await dropBill(userId, before, id);
+  const replaced = [
+    changes.photoMediaId !== undefined && before.photo_media_id,
+    changes.billMediaId !== undefined && before.bill_media_id,
+  ];
+  // One that is still shown, here or elsewhere, stays. One bill can be for several things.
+  for (const photo of replaced) {
+    if (!photo) continue;
+    const { data } = await db()
+      .rpc('drop_unused_photo', { p_user: userId, p_id: photo })
+      .throwOnError();
+    await deleteFiles(data);
   }
   return item;
 }
 
+/** With its photo and bill, unless something else needs them. */
 export async function deleteOwned(userId: string, id: string) {
-  const { bill_media_id: bill } = await theirs(userId, id);
-  // First, so that a failure here can be tried again.
-  if (bill) await dropBill(userId, bill, id);
-  await db()
-    .from('owned_items')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('user_id', userId)
-    .eq('id', id)
-    .throwOnError();
+  const { data } = await db().rpc('delete_owned_item', { p_user: userId, p_id: id }).throwOnError();
+  await deleteFiles(data);
   return { id, status: 'deleted' };
 }
