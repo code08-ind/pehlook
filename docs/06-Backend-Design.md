@@ -277,7 +277,7 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 | Unit | All check rules, at the exact limits of every tolerance |
 | Generated cases | Thousands of random boxes and routes, compared with a slow reference method |
 | Integration | Functions with a local Supabase, in `supabase/functions/tests/live`. Part of `pnpm db:test` |
-| Contract | Function answers match the shapes in `packages/shared` |
+| Contract | Function answers match the strict shapes in `packages/shared/src/answers.ts`. Checked by the live tests |
 | Security | Every endpoint tried as another user, and with no sign-in |
 | Accuracy | The preview test set, with human ratings |
 | Load | Festival peak, plus 50% |

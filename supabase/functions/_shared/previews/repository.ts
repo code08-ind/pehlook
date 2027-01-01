@@ -1,4 +1,5 @@
 import { db } from '../db.ts';
+import { afterCursor, type Page } from '../pages.ts';
 import type { NewPreview } from './schemas.ts';
 
 export interface Row {
@@ -19,12 +20,13 @@ export async function startPreview(userId: string, key: string, preview: NewPrev
   return data as string;
 }
 
+const COLUMNS =
+  'id, kind, status, result_media_id, guesses, decline_reason, created_at, preview_items(variant_id, position, true_scale)';
+
 export async function findPreview(userId: string, id: string): Promise<Row | null> {
   const { data } = await db()
     .from('previews')
-    .select(
-      'id, kind, status, result_media_id, guesses, decline_reason, created_at, preview_items(variant_id, position, true_scale)',
-    )
+    .select(COLUMNS)
     .eq('user_id', userId)
     .eq('id', id)
     .is('deleted_at', null)
@@ -43,4 +45,21 @@ export async function cancelQueued(userId: string, id: string) {
     .eq('id', id)
     .eq('status', 'queued')
     .throwOnError();
+}
+
+/** One more than asked for, to know if there is another page. Cancelled ones have nothing to show. */
+export async function findPreviews(userId: string, { limit, after }: Page): Promise<Row[]> {
+  let rows = db()
+    .from('previews')
+    .select(COLUMNS)
+    .eq('user_id', userId)
+    .is('deleted_at', null)
+    .neq('status', 'cancelled')
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .order('position', { referencedTable: 'preview_items' })
+    .limit(limit + 1);
+  if (after) rows = rows.or(afterCursor('created_at', after));
+  const { data } = await rows.returns<Row[]>().throwOnError();
+  return data;
 }

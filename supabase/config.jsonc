@@ -102,5 +102,7 @@
     "tags": { "verify_jwt": false },
     "previews": { "verify_jwt": false },
     "credits": { "verify_jwt": false },
+    "lists": { "verify_jwt": false },
+    "owned-items": { "verify_jwt": false },
   },
 }

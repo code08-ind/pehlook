@@ -1,12 +1,18 @@
 import { db } from '../db.ts';
 
+export interface Shop {
+  id: string;
+  name: string;
+  city: string | null;
+}
+
 /** What a shop asks for an item, as it is now. */
 export interface Offer {
   id: string;
   pricePaise: number | null;
   stock: string;
   checkedAt: string;
-  shop: { id: string; name: string; city: string | null } | null;
+  shop: Shop | null;
   onlineSeller: string | null;
 }
 
@@ -56,6 +62,30 @@ export async function readOffer(id: string): Promise<Offer | null> {
     .maybeSingle<Row>()
     .throwOnError();
   return data && isOpen(data) ? shown(data) : null;
+}
+
+/** The offers among these that a shopper can still use. */
+export async function openOffers(ids: string[]): Promise<Map<string, Offer>> {
+  if (!ids.length) return new Map();
+  const { data } = await db()
+    .from('offers')
+    .select(COLUMNS)
+    .in('id', ids)
+    .returns<Row[]>()
+    .throwOnError();
+  return new Map(data.filter(isOpen).map((row) => [row.id, shown(row)]));
+}
+
+/** The shops of these offers, old offers included. */
+export async function shopsOfOffers(ids: string[]): Promise<Map<string, Shop>> {
+  if (!ids.length) return new Map();
+  const { data } = await db()
+    .from('offers')
+    .select('id, shops!inner(id, name, city)')
+    .in('id', ids)
+    .returns<{ id: string; shops: Shop }[]>()
+    .throwOnError();
+  return new Map(data.map((row) => [row.id, row.shops]));
 }
 
 /** Variants known to be sold at an address. The page itself is never opened. */

@@ -1,3 +1,4 @@
+import { assert } from '@std/assert';
 import { anAdult, call, type SignedIn } from './local.ts';
 
 export const send = (
@@ -35,3 +36,26 @@ export const wish = ({ photo, variant }: Shopper) => ({
   subjectMediaId: photo,
   items: [{ variantId: variant }],
 });
+
+/** Follows the cursors, `limit` at a time, and checks every page. */
+export async function allPages<T>(
+  path: string,
+  person: SignedIn,
+  page: { parse: (body: unknown) => { items: T[]; nextCursor: string | null } },
+  limit = 2,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let cursor: string | null = ''; cursor !== null;) {
+    const more: string = cursor && `&cursor=${encodeURIComponent(cursor)}`;
+    const answer = await send(
+      'GET',
+      `${path}${path.includes('?') ? '&' : '?'}limit=${limit}${more}`,
+      person,
+    );
+    const { items, nextCursor } = page.parse(answer.body);
+    assert(items.length <= limit);
+    all.push(...items);
+    cursor = nextCursor;
+  }
+  return all;
+}

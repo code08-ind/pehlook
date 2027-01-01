@@ -92,3 +92,13 @@ export interface Preview {
   creditReturned: boolean;
   createdAt: string;
 }
+
+/** A preview in a list. */
+export interface PastPreview {
+  id: string;
+  kind: string;
+  status: string;
+  image: Link | null;
+  products: Found[];
+  createdAt: string;
+}

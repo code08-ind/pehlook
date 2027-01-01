@@ -4,8 +4,9 @@ import { sizesOf, showVariants } from '../catalog/service.ts';
 import { ProblemError } from '../http.ts';
 import { countTurn } from '../identity/repository.ts';
 import { photoLinks } from '../media/service.ts';
-import { cancelQueued, findPreview, type Row, startPreview } from './repository.ts';
-import type { NewPreview, Preview } from './schemas.ts';
+import { type Page, paged, type Paged } from '../pages.ts';
+import { cancelQueued, findPreview, findPreviews, type Row, startPreview } from './repository.ts';
+import type { NewPreview, PastPreview, Preview } from './schemas.ts';
 
 const PREVIEWS_A_MINUTE = 10;
 const POLL_MS = 2000;
@@ -64,6 +65,28 @@ export async function askPreview(userId: string, key: string, preview: NewPrevie
 
 export async function readPreview(userId: string, id: string): Promise<Preview> {
   return show(userId, await theirs(userId, id));
+}
+
+export async function readPreviews(userId: string, page: Page): Promise<Paged<PastPreview>> {
+  const rows = await findPreviews(userId, page);
+  const itemsOf = (row: Row) => row.preview_items.map((item) => item.variant_id);
+  const [products, links] = await Promise.all([
+    showVariants(userId, [...new Set(rows.flatMap(itemsOf))]),
+    photoLinks(rows.flatMap((row) => (row.status === 'ready' && row.result_media_id) || [])),
+  ]);
+  return paged(
+    rows,
+    page,
+    (row) => row.created_at,
+    (row) => ({
+      id: row.id,
+      kind: row.kind,
+      status: row.status,
+      image: links.get(row.result_media_id ?? '') ?? null,
+      products: products.filter(({ variantId }) => itemsOf(row).includes(variantId)),
+      createdAt: new Date(row.created_at).toISOString(),
+    }),
+  );
 }
 
 /** Stops a preview that still waits. One that is being made has already cost money. */

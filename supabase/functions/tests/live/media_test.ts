@@ -200,7 +200,9 @@ Deno.test('a deleted photo is gone, its links too, and deleting twice is fine', 
 Deno.test('a photo past its end date is not shown', async () => {
   const person = await anAdult();
   const { id } = await uploaded(person);
-  await asService('PATCH', `media_assets?id=eq.${id}`, { expires_at: new Date().toISOString() });
+  // Well past: Docker's clock can be a little behind this computer's.
+  const past = new Date(Date.now() - 60_000).toISOString();
+  await asService('PATCH', `media_assets?id=eq.${id}`, { expires_at: past });
   assertEquals((await media('GET', person, `/${id}`)).status, 404);
 });
 

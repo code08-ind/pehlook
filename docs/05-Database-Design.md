@@ -705,6 +705,7 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | `20270105100000_catalog.sql` | `scans.draft`, one saved form for barcodes, `claim_key` for every request that is safe to repeat, `save_item`, `save_facts` and `confirm_scan_with_item` for a person's own items, and `match_products`, which finds names and model numbers that look alike |
 | `20270106100000_preview_jobs.sql` | The `preview_paid` and `preview_free` queues, and the steps of a preview job: `start_preview`, `take_preview_job`, `continue_preview`, `begin_attempt`, `judge_attempt`, `finish_preview` and `end_preview` |
 | `20270107100000_credits.sql` | `open_account`, which also starts a new month, `take_credit`, `read_credits`, `credit_accounts.free_month`, and triggers that keep balances equal to their entries and give a credit back. `credit_mismatches` runs every night |
+| `20270108100000_lists.sql` | `create_list`, `put_list_item`, `priced_items`, `list_totals`, `list_doubts` (the Honest No) and `save_owned_item`; `list_items.added_at` and `owned_items.created_at` |
 
 ## 11. Rules the database enforces
 

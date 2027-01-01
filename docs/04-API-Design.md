@@ -146,9 +146,9 @@ The three consent addresses all return the current `policyVersion` and one item 
 | Method and path | Does | Access |
 | --- | --- | --- |
 | `POST /scans` † | Scan by QR, barcode, photo or link | User |
-| `GET /scans` | Store history, by shop or date | User |
+| `GET /scans` | Store history, by shop or date: `shopId`, `from` and `to`, which are times with a time zone. Scans that found nothing are left out | User |
 | `GET /scans/{id}` | Read matching status and candidates | User |
-| `DELETE /scans/{id}` | Remove a scan from history | User |
+| `DELETE /scans/{id}` | Remove a scan from history. An item it added stays | User |
 | `POST /scans/{id}/confirm` | Choose a candidate or save a new item | User |
 | `GET /tags/{code}` | Open a shop QR tag | Public |
 | `POST /products` † | Save Any Item | User |
@@ -175,14 +175,14 @@ The three consent addresses all return the current `policyVersion` and one item 
 | `GET /owned-items` | List owned items | User |
 | `POST /owned-items` † | Add an owned item, bill or warranty | User |
 | `PATCH /owned-items/{id}` | Change an owned item | User |
-| `DELETE /owned-items/{id}` | Delete an owned item | User |
+| `DELETE /owned-items/{id}` | Delete an owned item, and its bill if no other item needs it | User |
 
 ### 4.5 Previews (FR-03, FR-04, FR-11 to FR-16, FR-19, FR-20, FR-30, FR-32, FR-33, FR-36)
 
 | Method and path | Does | Access |
 | --- | --- | --- |
 | `POST /previews` † | Start a preview | User |
-| `GET /previews` | List previews | User |
+| `GET /previews` | List previews, without cancelled ones | User |
 | `GET /previews/{id}` | Read status, result, labels and guesses | User |
 | `POST /previews/{id}/cancel` | Stop a queued preview | User |
 | `DELETE /previews/{id}` | Delete a preview | User |
@@ -212,7 +212,7 @@ The three consent addresses all return the current `policyVersion` and one item 
 | `GET /lists/{id}` | See items, total and warnings | User |
 | `PATCH /lists/{id}` | Rename or change the budget | User |
 | `DELETE /lists/{id}` | Delete a list | User |
-| `PUT /lists/{id}/items/{variantId}` | Add or change an item | User |
+| `PUT /lists/{id}/items/{variantId}` | Add an item, or change its `offerId`, `previewId`, `section` or `state`. Only what is named changes | User |
 | `DELETE /lists/{id}/items/{variantId}` | Remove an item | User |
 | `POST /polls` † | Create a Family Verdict link | User |
 | `GET /polls/{id}` | Owner sees results | User |
@@ -486,7 +486,48 @@ A declined preview returns `"status": "declined"`, a `declineReason` and `"credi
 }
 ```
 
-### 5.6 Vote
+### 5.6 Read a list
+
+`GET /lists/{id}`, which is also the answer to every change of a list:
+
+```json
+{
+  "id": "0b6f...",
+  "name": "Home",
+  "kind": "shortlist",
+  "budgetPaise": 2500000,
+  "createdAt": "2027-01-01T07:10:00.000Z",
+  "totalPaise": 2999900,
+  "withoutPrice": 0,
+  "items": [
+    {
+      "variantId": "5d1e...",
+      "product": { "name": "Cane Sofa" },
+      "offer": { "pricePaise": 2999900 },
+      "previewId": null,
+      "section": null,
+      "state": "considering",
+      "boughtAt": null,
+      "addedAt": "2027-01-01T07:11:00.000Z",
+      "pricePaise": 2999900,
+      "priceFrom": "offer"
+    }
+  ],
+  "warnings": [
+    { "code": "OVER_BUDGET", "overByPaise": 499900 },
+    { "code": "ALREADY_OWNED", "variantId": "5d1e...", "ownedItem": { "id": "77aa...", "name": "Cane sofa" } },
+    { "code": "DOES_NOT_FIT", "variantId": "5d1e...", "checkId": "91c0...", "checkKind": "fit", "marginMm": -40 }
+  ]
+}
+```
+
+- **Price:** the shop's price now (`offer`), or else the one seen at the last scan (`scan`). Items without either are counted in `withoutPrice`, so the app can say that the total is not complete.
+- **Total:** what was bought counts, what was rejected does not.
+- **Warnings:** only for items still being considered, and each names its evidence. `DOES_NOT_FIT` needs a check that said `no`; `unsure` is never a warning.
+
+The exact shapes of this and the other lists are in `packages/shared/src/answers.ts`.
+
+### 5.7 Vote
 
 `POST /vote/{token}`
 
