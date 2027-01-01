@@ -21,9 +21,9 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db && supabase db lint --level warning --fail-on warning && pnpm functions:live",
-    "functions:live": "cd supabase/functions && deno test --parallel --allow-net=127.0.0.1 --allow-read --allow-run=pnpm,deno --allow-env tests/live/",
+    "functions:live": "cd supabase/functions && deno test --parallel --allow-net=127.0.0.1 --allow-read --allow-run=pnpm,deno --allow-env tests/live/ && deno test --allow-net=127.0.0.1 --allow-read --allow-run=pnpm --allow-env tests/load/",
     "functions:serve": "supabase functions serve",
-    "functions:test": "cd supabase/functions && deno check */index.ts tests/*.ts tests/live/*.ts ../../workers/*/*.ts && deno test --allow-read --ignore=tests/live tests/",
+    "functions:test": "cd supabase/functions && deno check */index.ts tests/*.ts tests/live/*.ts tests/load/*.ts ../../workers/*/*.ts && deno test --allow-read --ignore=tests/live,tests/load tests/",
     "android": "bash scripts/android.sh",
     "worker": "deno run --config supabase/functions/deno.json --allow-net=127.0.0.1 --allow-read --allow-env --allow-run=pnpm workers/preview/main.ts"
   },

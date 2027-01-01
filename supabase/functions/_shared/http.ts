@@ -4,6 +4,7 @@ import { z, type ZodType } from 'zod';
 const PROBLEMS = {
   INVALID_REQUEST: [400, 'Something in the request is missing or wrong'],
   SIGN_IN_REQUIRED: [401, 'Sign in first'],
+  NO_CREDITS: [402, 'No previews are left'],
   FORBIDDEN: [403, 'Not allowed'],
   CONSENT_REQUIRED: [403, 'The needed consent is missing'],
   ADULTS_ONLY: [403, 'Declare that you are an adult first'],
@@ -27,6 +28,7 @@ const RAISED: Record<string, ProblemCode> = {
   PH004: 'NOT_FOUND',
   PH005: 'PREVIEWS_PAUSED',
   PH006: 'INVALID_REQUEST',
+  PH007: 'NO_CREDITS',
 };
 
 function problemOf(error: unknown): ProblemCode {

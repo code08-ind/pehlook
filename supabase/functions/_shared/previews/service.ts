@@ -1,3 +1,5 @@
+import { creditsLeft, wasReturned } from '../billing/credits.ts';
+import { tagOf } from '../catalog/codes.ts';
 import { sizesOf, showVariants } from '../catalog/service.ts';
 import { ProblemError } from '../http.ts';
 import { countTurn } from '../identity/repository.ts';
@@ -17,10 +19,11 @@ async function theirs(userId: string, id: string): Promise<Row> {
 
 async function show(userId: string, row: Row): Promise<Preview> {
   const ids = row.preview_items.map((item) => item.variant_id);
-  const [products, sizes, links] = await Promise.all([
+  const [products, sizes, links, creditReturned] = await Promise.all([
     showVariants(userId, ids),
     sizesOf(ids),
     photoLinks(row.status === 'ready' && row.result_media_id ? [row.result_media_id] : []),
+    wasReturned(row.id),
   ]);
   const toScale = row.preview_items.every((item) => item.true_scale);
   return {
@@ -39,14 +42,24 @@ async function show(userId: string, row: Row): Promise<Preview> {
     guesses: row.guesses,
     notices: ['COLOUR_MAY_DIFFER', ...(toScale ? [] : ['SIZE_NOT_TO_SCALE'])],
     declineReason: row.decline_reason,
+    creditReturned,
     createdAt: new Date(row.created_at).toISOString(),
   };
 }
 
 export async function askPreview(userId: string, key: string, preview: NewPreview) {
   await countTurn(`preview:${userId}`, PREVIEWS_A_MINUTE, '1 minute');
-  const { id, status } = await theirs(userId, await startPreview(userId, key, preview));
-  return { id, status, pollAfterMs: ENDED.includes(status) ? null : POLL_MS };
+  const { sponsorTag, ...rest } = preview;
+  // The tag may come as the address in the QR. One that pays for nothing is no error.
+  const tag = tagOf(sponsorTag ?? '');
+  const wanted = tag ? { ...rest, sponsorTag: tag } : rest;
+  const { id, status } = await theirs(userId, await startPreview(userId, key, wanted));
+  return {
+    id,
+    status,
+    pollAfterMs: ENDED.includes(status) ? null : POLL_MS,
+    creditsLeft: await creditsLeft(userId),
+  };
 }
 
 export async function readPreview(userId: string, id: string): Promise<Preview> {

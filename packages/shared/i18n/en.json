@@ -42,6 +42,7 @@
   "chart.year": "Year",
   "errors.INVALID_REQUEST": "Something in the request is missing or wrong",
   "errors.SIGN_IN_REQUIRED": "Please sign in",
+  "errors.NO_CREDITS": "You have no previews left. Checks, lists and spaces stay free",
   "errors.FORBIDDEN": "You can't do that",
   "errors.CONSENT_REQUIRED": "You haven't agreed to this use yet",
   "errors.WRONG_STATE": "That's not possible any more. Please refresh",

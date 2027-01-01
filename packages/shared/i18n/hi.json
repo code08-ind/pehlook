@@ -42,6 +42,7 @@
   "chart.year": "साल",
   "errors.INVALID_REQUEST": "भेजी गई जानकारी अधूरी या ग़लत है",
   "errors.SIGN_IN_REQUIRED": "कृपया साइन इन करें",
+  "errors.NO_CREDITS": "आपके प्रीव्यू ख़त्म हो गए हैं। जाँच, सूचियाँ और जगहें मुफ़्त रहेंगी",
   "errors.FORBIDDEN": "आप यह नहीं कर सकते",
   "errors.CONSENT_REQUIRED": "आपने अभी इस इस्तेमाल की सहमति नहीं दी है",
   "errors.WRONG_STATE": "अब यह नहीं हो सकता। कृपया पेज फिर से खोलें",

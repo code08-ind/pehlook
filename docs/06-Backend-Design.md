@@ -72,7 +72,6 @@ The worker is in `workers/preview`. `pnpm worker` runs it with a test picture, w
 | Recalculate accuracy scores | Daily |
 | Delete expired photos, codes and keys | Hourly |
 | Compare both credit balances with their entries | Daily |
-| Reset free previews | At the start of each month |
 | Mark old prices and stock as out of date | Hourly |
 | Run the weekly accuracy test | Weekly |
 
@@ -249,7 +248,7 @@ Price comparison uses exact matches only. Similar items appear under a separate 
 
 | Event | Entry |
 | --- | --- |
-| Month starts | `expiry` for unused free credits, then `monthly_free` of 5. The paid balance is not touched |
+| First use in a new month | `expiry` for unused free credits, then `monthly_free` of 5. The paid balance is not touched |
 | Pack bought | `pack_purchase`, after checking with the app store. These credits never expire |
 | Preview starts | `preview_reserve` of −1, from the free balance first, then the paid balance |
 | Preview declined, failed or cancelled | `preview_return` of +1, to the balance it came from |
@@ -257,7 +256,8 @@ Price comparison uses exact matches only. Similar items appear under a separate 
 Each account has two balances. `free_balance` holds the monthly allowance, and `paid_balance` holds previews bought in packs. Every entry names its balance in `bucket`.
 
 - A balance and its entry change in the same transaction.
-- The monthly reset sets `external_reference` to the account and month, so running it twice adds nothing.
+- A month starts at midnight in India. Nothing runs then: the first request of each person in the new month resets their free previews, in the same transaction and with the account locked. `external_reference` holds the account and month, so it can't happen twice.
+- A shop pays only while its plan is active, for the item on its own tag, and from its plan previews.
 - A free preview returned after the month ends is added to the new month's free balance.
 - A store refund lowers only the paid balance. If those credits are already spent, the paid balance goes to zero and the case is flagged.
 
@@ -265,7 +265,7 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 
 - **Upload:** location and device data are removed before a photo is used, by `_shared/media/clean.ts`, when the app says the upload is complete. It copies only the parts of the file it knows to be picture, its turn and its colours, so unknown data never stays. The file that came is under `new/` and is never shown; the cleaned one is under `kept/`.
 - **Storage settings:** the R2 bucket is private, has a rule that deletes `new/` after one day, and lets the website send `PUT` with `Content-Type`.
-- **Withdrawn consent:** new use stops at once, and queued jobs are cancelled. The database enforces it: a worker must save each try in `preview_attempts` *before* it sends a photo to an AI provider, and is refused there. Finished previews stay until the person deletes them. Returning the credit of a cancelled preview comes with credits (P3-07).
+- **Withdrawn consent:** new use stops at once, and queued jobs are cancelled. The database enforces it: a worker must save each try in `preview_attempts` *before* it sends a photo to an AI provider, and is refused there. Finished previews stay until the person deletes them. The credit of a cancelled preview goes back.
 - **Whole Occasion:** if someone withdraws, the shared picture is deleted and must be made again without them.
 - **Deletion:** files first, then rows, following the [database order](05-Database-Design.md#13-keeping-and-deleting-data).
 - **Export:** a private ZIP of the user's data, available for 7 days.
@@ -289,7 +289,7 @@ Normal test runs use recorded AI answers. Only accuracy tests call paid models.
 
 | Setting | Example |
 | --- | --- |
-| `FREE_PREVIEWS_PER_MONTH` | 5 |
+| `free_previews_per_month`, in `app_settings` | 5 if missing. A change counts from each person's next month |
 | `PREVIEW_MAX_ATTEMPTS` | 3 |
 | `QUALITY_RULES_VERSION` | 2026.1 |
 | `IMAGE_MODEL_SOFT`, `IMAGE_MODEL_BACKUP` | Provider model names |

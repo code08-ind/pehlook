@@ -704,6 +704,7 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | `20270104100000_media.sql` | `start_upload`, which makes a waiting photo once for each retry key, and `finish_upload`, which asks for consent again and points the row to the cleaned file |
 | `20270105100000_catalog.sql` | `scans.draft`, one saved form for barcodes, `claim_key` for every request that is safe to repeat, `save_item`, `save_facts` and `confirm_scan_with_item` for a person's own items, and `match_products`, which finds names and model numbers that look alike |
 | `20270106100000_preview_jobs.sql` | The `preview_paid` and `preview_free` queues, and the steps of a preview job: `start_preview`, `take_preview_job`, `continue_preview`, `begin_attempt`, `judge_attempt`, `finish_preview` and `end_preview` |
+| `20270107100000_credits.sql` | `open_account`, which also starts a new month, `take_credit`, `read_credits`, `credit_accounts.free_month`, and triggers that keep balances equal to their entries and give a credit back. `credit_mismatches` runs every night |
 
 ## 11. Rules the database enforces
 
@@ -726,6 +727,9 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | One vote each, and only for that poll's options | Unique key and paired foreign key on `poll_votes` |
 | Polls last at most 7 days | `polls` constraint |
 | A credit is taken and returned at most once | Unique index on `credit_entries` |
+| A balance is the sum of its entries | Trigger on `credit_entries`: adding an entry is the way to change a balance, and entries never change |
+| A preview without a picture costs nothing | Trigger on `previews`, for declined, failed and cancelled ones |
+| No preview without a credit | `take_credit` raises `PH007`, which the API sends as `NO_CREDITS` |
 | Neither balance goes below zero | `credit_accounts` constraints |
 | Paid previews never expire | `credit_entries` constraint: `expiry` can only touch the free balance |
 | Small samples are never public | `accuracy_scores` constraint |

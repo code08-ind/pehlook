@@ -11,50 +11,11 @@ import {
   work,
 } from '../../../../workers/preview/work.ts';
 import { readFile } from '../../_shared/media/files.ts';
-import {
-  anAdult,
-  type Answer,
-  asService,
-  call,
-  databaseUrl,
-  signIn,
-  type SignedIn,
-} from './local.ts';
+import { type Answer, asService, databaseUrl, signIn, type SignedIn } from './local.ts';
+import { aShopper, send, type Shopper, wish } from './people.ts';
 
-const send = (
-  method: string,
-  path: string,
-  { token }: Pick<SignedIn, 'token'>,
-  body?: unknown,
-  key: string = crypto.randomUUID(),
-) => call(method, `/functions/v1/${path}`, { token, body, headers: { 'idempotency-key': key } });
 const problem = ({ status, body }: Answer) => [status, body.code];
 
-interface Shopper extends SignedIn {
-  photo: string;
-  variant: string;
-}
-/** Someone who agreed, with a photo of themselves and an item of their own. */
-async function aShopper(): Promise<Shopper> {
-  const person = await anAdult();
-  const { policyVersion } = (await send('GET', 'me/consents', person)).body;
-  await send('PUT', 'me/consents/preview_processing', person, { policyVersion });
-  const file = Deno.readFileSync(new URL('../photos/phone.jpg', import.meta.url));
-  const body = { kind: 'person', mimeType: 'image/jpeg', byteSize: file.length };
-  const { id, upload } = (await send('POST', 'media', person, body)).body;
-  const sent = await fetch(upload.url, { method: 'PUT', headers: upload.headers, body: file });
-  await sent.body?.cancel();
-  await send('POST', `media/${id}/complete`, person);
-  const facts = [{ key: 'width_mm', value: 60, source: 'user_tape' }];
-  const item = { name: 'Glasses', group: 'wearable', facts };
-  const product = (await send('POST', 'products', person, item)).body;
-  return { ...person, photo: id, variant: product.variants[0].id };
-}
-const wish = ({ photo, variant }: Shopper) => ({
-  kind: 'person',
-  subjectMediaId: photo,
-  items: [{ variantId: variant }],
-});
 const start = async (person: Shopper): Promise<string> => {
   const { status, body } = await send('POST', 'previews', person, wish(person));
   assertEquals([status, body.status, body.pollAfterMs], [202, 'queued', 2000]);

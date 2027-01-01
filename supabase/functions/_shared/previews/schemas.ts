@@ -15,22 +15,57 @@ const look = {
 };
 const options = z.strictObject(look).optional();
 
+/** The shop's tag that the item was scanned from. Its shop may pay. */
+const sponsorTag = z.string().max(4000).optional();
+
 /** `POST /previews`. `occasion` comes with its invitations (P5-06). */
 export const newPreview = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('person'), subjectMediaId: id, items: items(1, 1), options }),
-  z.strictObject({ kind: z.literal('outfit'), subjectMediaId: id, items: items(2, 6), options }),
-  z.strictObject({ kind: z.literal('space'), spaceId: id, items: items(1, 6), options }),
-  z.strictObject({ kind: z.literal('surface'), spaceId: id, items: items(1, 1), options }),
-  z.strictObject({ kind: z.literal('redesign'), subjectMediaId: id, items: items(1, 1), options }),
+  z.strictObject({
+    kind: z.literal('person'),
+    subjectMediaId: id,
+    items: items(1, 1),
+    sponsorTag,
+    options,
+  }),
+  z.strictObject({
+    kind: z.literal('outfit'),
+    subjectMediaId: id,
+    items: items(2, 6),
+    sponsorTag,
+    options,
+  }),
+  z.strictObject({
+    kind: z.literal('space'),
+    spaceId: id,
+    items: items(1, 6),
+    sponsorTag,
+    options,
+  }),
+  z.strictObject({
+    kind: z.literal('surface'),
+    spaceId: id,
+    items: items(1, 1),
+    sponsorTag,
+    options,
+  }),
+  z.strictObject({
+    kind: z.literal('redesign'),
+    subjectMediaId: id,
+    items: items(1, 1),
+    sponsorTag,
+    options,
+  }),
   z.strictObject({
     kind: z.literal('fabric'),
     subjectMediaId: id,
     items: items(1, 1),
+    sponsorTag,
     options: z.strictObject({ ...look, garment: z.string().regex(/^[a-z_]{2,40}$/) }),
   }),
   z.strictObject({
     kind: z.literal('ageing'),
     items: items(1, 1),
+    sponsorTag,
     options: z.strictObject({ ...look, years: z.int().min(1).max(10) }),
   }),
 ]);
@@ -53,5 +88,7 @@ export interface Preview {
   guesses: unknown[];
   notices: string[];
   declineReason: string | null;
+  /** True when a preview that ended without a picture was given back. */
+  creditReturned: boolean;
   createdAt: string;
 }

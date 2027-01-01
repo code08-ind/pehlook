@@ -101,5 +101,6 @@
     "products": { "verify_jwt": false },
     "tags": { "verify_jwt": false },
     "previews": { "verify_jwt": false },
+    "credits": { "verify_jwt": false },
   },
 }

@@ -253,7 +253,7 @@ Insights hide any number based on fewer than 10 shoppers.
 | `POST /assistant/threads` † | Start a conversation | User |
 | `POST /assistant/threads/{id}/messages` † | Ask in text or transcribed speech | User |
 | `DELETE /assistant/threads/{id}` | Delete a conversation | User |
-| `GET /credits` | See `freeLeft`, `paidLeft`, the date free previews reset, and history | User, Shop |
+| `GET /credits` | See `freeLeft`, `paidLeft`, `freeResetsAt` and `history`, a list with the newest first. `User` now, `Shop` with its dashboard (P8-08) | User, Shop |
 | `POST /credits/store-purchases` † | Confirm an app-store purchase | User |
 | `POST /shops/{id}/subscription` † | Start or change a shop plan | Shop |
 
@@ -412,7 +412,7 @@ Only `name` and `group` are needed. A fact's `source` is `user_tape`, `user_type
 }
 ```
 
-`creditsLeft` is free and paid previews added together. It and `sponsorTag` come with credits (P3-07). `light` is `daylight`, `tube_light`, `warm_evening` or `shade`. A space needs a photo, or the answer is `409`.
+`creditsLeft` is the person's free and paid previews added together. `sponsorTag` is the shop's tag that the item was scanned from. The shop pays if the item is on that tag and its plan has previews left. If not, the person pays, without an error. `light` is `daylight`, `tube_light`, `warm_evening` or `shade`. A space needs a photo, or the answer is `409`.
 
 | `kind` | Needs | Used for |
 | --- | --- | --- |
@@ -456,7 +456,7 @@ An `occasion` preview waits as `queued` until every invited adult has answered.
 
 `pollAfterMs` is there until the preview ends, and then `null`. `accuracy` comes with the scores (P8-05). Only a preview that is still `queued` can be cancelled; later the answer is `409`.
 
-A declined preview returns `"status": "declined"`, a `declineReason` and `"creditReturned": true`.
+A declined preview returns `"status": "declined"`, a `declineReason` and `"creditReturned": true`. So do failed and cancelled ones, without the reason.
 
 ### 5.5 Run a check
 

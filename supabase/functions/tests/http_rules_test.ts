@@ -14,6 +14,7 @@ const anyone = (methods: Partial<Record<Method, (req: Request) => unknown>>) => 
 const CODES: [ProblemCode, number][] = [
   ['INVALID_REQUEST', 400],
   ['SIGN_IN_REQUIRED', 401],
+  ['NO_CREDITS', 402],
   ['FORBIDDEN', 403],
   ['CONSENT_REQUIRED', 403],
   ['ADULTS_ONLY', 403],
@@ -115,6 +116,7 @@ Deno.test(
       ['PH004', 'NOT_FOUND'],
       ['PH005', 'PREVIEWS_PAUSED'],
       ['PH006', 'INVALID_REQUEST'],
+      ['PH007', 'NO_CREDITS'],
       ['23505', 'SERVER_ERROR'],
       ['constructor', 'SERVER_ERROR'],
     ] as const) {
