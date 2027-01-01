@@ -412,7 +412,7 @@ Only `name` and `group` are needed. A fact's `source` is `user_tape`, `user_type
 }
 ```
 
-`creditsLeft` is free and paid previews added together.
+`creditsLeft` is free and paid previews added together. It and `sponsorTag` come with credits (P3-07). `light` is `daylight`, `tube_light`, `warm_evening` or `shade`. A space needs a photo, or the answer is `409`.
 
 | `kind` | Needs | Used for |
 | --- | --- | --- |
@@ -421,7 +421,7 @@ Only `name` and `group` are needed. A fact's `source` is `user_tape`, `user_type
 | `fabric` | `subjectMediaId`, `options.garment` | Fabric to Finished |
 | `outfit` | `subjectMediaId`, 2 to 6 items | Complete outfits |
 | `occasion` | Approved participants | Whole Occasion |
-| `redesign` | `subjectMediaId`, one jewellery item | Old Gold, New Design |
+| `redesign` | `subjectMediaId` of a `product` photo, one jewellery item | Old Gold, New Design |
 | `ageing` | One item, `options.years` | Three Years Later |
 | `surface` | `spaceId` | Paint, tiles, wallpaper |
 
@@ -453,6 +453,8 @@ An `occasion` preview waits as `queued` until every invited adult has answered.
   "accuracy": { "group": "furniture", "matchRate": null, "sampleSize": 0 }
 }
 ```
+
+`pollAfterMs` is there until the preview ends, and then `null`. `accuracy` comes with the scores (P8-05). Only a preview that is still `queued` can be cancelled; later the answer is `409`.
 
 A declined preview returns `"status": "declined"`, a `declineReason` and `"creditReturned": true`.
 

@@ -16,8 +16,10 @@ const make = () =>
 let client: AwsClient | undefined;
 const files = () => (client ??= make());
 
-const address = (base: string, key: string) =>
-  new URL(`${base}/${setting('R2_PHOTOS_BUCKET')}/${key}`);
+/** Photos that people send and pictures that we make are kept apart. */
+const bucketOf = (key: string) =>
+  setting(key.startsWith('made/') ? 'R2_PREVIEWS_BUCKET' : 'R2_PHOTOS_BUCKET');
+const address = (base: string, key: string) => new URL(`${base}/${bucketOf(key)}/${key}`);
 
 /** Its code is logged, and never the address, which holds a signature. */
 class StorageError extends Error {

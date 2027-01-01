@@ -19,7 +19,7 @@
     "enabled": true,
     "file_size_limit": "15MiB",
     "s3_protocol": { "enabled": true },
-    "buckets": { "photos": { "public": false } },
+    "buckets": { "photos": { "public": false }, "previews": { "public": false } },
   },
   "analytics": { "enabled": false, "port": 58327 },
 
@@ -84,6 +84,7 @@
       // Recorded answers in place of a paid model. Never outside this computer.
       "VISION_READER": "recorded",
       "R2_PHOTOS_BUCKET": "photos",
+      "R2_PREVIEWS_BUCKET": "previews",
       // By way of this computer, because the storage checks the port 58321 as part of the signature.
       "R2_ENDPOINT": "http://host.docker.internal:58321/storage/v1/s3",
       // Only here: where a phone or browser reaches what functions reach at the address above.
@@ -99,5 +100,6 @@
     "scans": { "verify_jwt": false },
     "products": { "verify_jwt": false },
     "tags": { "verify_jwt": false },
+    "previews": { "verify_jwt": false },
   },
 }

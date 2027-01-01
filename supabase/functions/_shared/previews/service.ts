@@ -1,0 +1,62 @@
+import { sizesOf, showVariants } from '../catalog/service.ts';
+import { ProblemError } from '../http.ts';
+import { countTurn } from '../identity/repository.ts';
+import { photoLinks } from '../media/service.ts';
+import { cancelQueued, findPreview, type Row, startPreview } from './repository.ts';
+import type { NewPreview, Preview } from './schemas.ts';
+
+const PREVIEWS_A_MINUTE = 10;
+const POLL_MS = 2000;
+const ENDED = ['ready', 'declined', 'failed', 'cancelled'];
+
+async function theirs(userId: string, id: string): Promise<Row> {
+  const row = await findPreview(userId, id);
+  if (!row) throw new ProblemError('NOT_FOUND');
+  return row;
+}
+
+async function show(userId: string, row: Row): Promise<Preview> {
+  const ids = row.preview_items.map((item) => item.variant_id);
+  const [products, sizes, links] = await Promise.all([
+    showVariants(userId, ids),
+    sizesOf(ids),
+    photoLinks(row.status === 'ready' && row.result_media_id ? [row.result_media_id] : []),
+  ]);
+  const toScale = row.preview_items.every((item) => item.true_scale);
+  return {
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    pollAfterMs: ENDED.includes(row.status) ? null : POLL_MS,
+    isAiGenerated: true,
+    image: links.get(row.result_media_id ?? '') ?? null,
+    items: row.preview_items.map((item) => ({
+      variantId: item.variant_id,
+      product: products.find(({ variantId }) => variantId === item.variant_id) ?? null,
+      trueScale: item.true_scale,
+      dimensions: sizes.get(item.variant_id) ?? {},
+    })),
+    guesses: row.guesses,
+    notices: ['COLOUR_MAY_DIFFER', ...(toScale ? [] : ['SIZE_NOT_TO_SCALE'])],
+    declineReason: row.decline_reason,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export async function askPreview(userId: string, key: string, preview: NewPreview) {
+  await countTurn(`preview:${userId}`, PREVIEWS_A_MINUTE, '1 minute');
+  const { id, status } = await theirs(userId, await startPreview(userId, key, preview));
+  return { id, status, pollAfterMs: ENDED.includes(status) ? null : POLL_MS };
+}
+
+export async function readPreview(userId: string, id: string): Promise<Preview> {
+  return show(userId, await theirs(userId, id));
+}
+
+/** Stops a preview that still waits. One that is being made has already cost money. */
+export async function cancelPreview(userId: string, id: string): Promise<Preview> {
+  await cancelQueued(userId, id);
+  const row = await theirs(userId, id);
+  if (row.status !== 'cancelled') throw new ProblemError('WRONG_STATE');
+  return show(userId, row);
+}

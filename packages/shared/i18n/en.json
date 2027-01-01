@@ -51,5 +51,6 @@
   "errors.IDEMPOTENCY_CONFLICT": "Something changed since you tried. Please start again",
   "errors.PHOTO_UNREADABLE": "We couldn't read this photo. Please try another one",
   "errors.TOO_MANY_REQUESTS": "Too many tries. Please wait",
+  "errors.PREVIEWS_PAUSED": "Previews are paused for now. Checks and lists still work",
   "errors.SERVER_ERROR": "Something went wrong. Please try again"
 }

@@ -15,6 +15,7 @@ const PROBLEMS = {
   PHOTO_UNREADABLE: [422, 'Not a photo this can read'],
   TOO_MANY_REQUESTS: [429, 'Too many tries'],
   SERVER_ERROR: [500, 'Something went wrong'],
+  PREVIEWS_PAUSED: [503, 'No previews are made now'],
 } as const;
 export type ProblemCode = keyof typeof PROBLEMS;
 
@@ -24,6 +25,8 @@ const RAISED: Record<string, ProblemCode> = {
   PH002: 'WRONG_STATE',
   PH003: 'IDEMPOTENCY_CONFLICT',
   PH004: 'NOT_FOUND',
+  PH005: 'PREVIEWS_PAUSED',
+  PH006: 'INVALID_REQUEST',
 };
 
 function problemOf(error: unknown): ProblemCode {
@@ -75,9 +78,12 @@ export function retryKey(req: Request): string {
   return data;
 }
 
-/** Return this to answer 201 in place of 200. */
+/** Return this to answer 201, or 202 for something that is made later, in place of 200. */
 export class Created {
-  constructor(readonly body: unknown) {}
+  constructor(
+    readonly body: unknown,
+    readonly status: 201 | 202 = 201,
+  ) {}
 }
 
 /**
@@ -172,7 +178,7 @@ export function handle(name: string, routes: Routes) {
       const answer = await route.answer({ req, params: found.params });
       res =
         answer instanceof Created
-          ? Response.json(answer.body, { headers, status: 201 })
+          ? Response.json(answer.body, { headers, status: answer.status })
           : Response.json(answer, { headers });
     } catch (error) {
       const code = problemOf(error);

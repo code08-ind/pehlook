@@ -5,6 +5,7 @@ import { openTag, readOffer, soldAt } from '../shops/tags.ts';
 import { gtinOf, tagOf } from './codes.ts';
 import {
   confirmWithItem,
+  findFacts,
   findProduct,
   findScan,
   findVariants,
@@ -36,6 +37,29 @@ async function show(rows: VariantRow[]): Promise<Found[]> {
     label: row.label,
     photo: links.get(first(row) ?? '') ?? null,
   }));
+}
+
+export const showVariants = async (userId: string, ids: string[]) =>
+  show(await findVariants(userId, ids));
+
+/** Width, height and depth of each variant. A size of the variant itself goes before the product's. */
+export async function sizesOf(variantIds: string[]) {
+  const names = { width_mm: 'widthMm', height_mm: 'heightMm', depth_mm: 'depthMm' } as const;
+  const rows = await findFacts(variantIds, Object.keys(names));
+  return new Map(
+    rows.map(({ id, facts }) => [
+      id,
+      Object.fromEntries(
+        facts
+          .sort((a, b) => Number(!!a.variant_id) - Number(!!b.variant_id))
+          .filter((fact) => fact.value_number !== null)
+          .map((fact) => [
+            names[fact.fact_key as keyof typeof names],
+            { value: fact.value_number!, trust: fact.trust, source: fact.source },
+          ]),
+      ),
+    ]),
+  );
 }
 
 async function showScan(userId: string, row: ScanRow): Promise<Scan> {

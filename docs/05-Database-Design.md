@@ -703,6 +703,7 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | `20270103100000_consent.sql` | `give_consent`, `withdraw_consent` and `require_consent`, and triggers that ask for a live consent before a photo of a person or home, a preview or a try is saved |
 | `20270104100000_media.sql` | `start_upload`, which makes a waiting photo once for each retry key, and `finish_upload`, which asks for consent again and points the row to the cleaned file |
 | `20270105100000_catalog.sql` | `scans.draft`, one saved form for barcodes, `claim_key` for every request that is safe to repeat, `save_item`, `save_facts` and `confirm_scan_with_item` for a person's own items, and `match_products`, which finds names and model numbers that look alike |
+| `20270106100000_preview_jobs.sql` | The `preview_paid` and `preview_free` queues, and the steps of a preview job: `start_preview`, `take_preview_job`, `continue_preview`, `begin_attempt`, `judge_attempt`, `finish_preview` and `end_preview` |
 
 ## 11. Rules the database enforces
 
@@ -713,6 +714,10 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | A fact's label follows from its source | `trust_of`, used by `save_facts` |
 | People change only their own private items | `save_facts` and `add_item` raise `PH004`, which the API sends as `NOT_FOUND` |
 | A retry key belongs to one request | `claim_key` raises `PH003`, which the API sends as `IDEMPOTENCY_CONFLICT` |
+| One worker for each preview job | Each delivery has its own `run_key`, and every step refuses an older one with `PH002` |
+| At most three tries | `begin_attempt`, which saves the try before any AI is called |
+| A picture that did not pass is never shown | `finish_preview` |
+| No new previews during a pause | The setting `previews_paused`. `start_preview` raises `PH005`, which the API sends as `PREVIEWS_PAUSED` |
 | A preview that ended stays ended | Trigger on `previews`. It raises `PH002`, which the API sends as `WRONG_STATE` |
 | Nobody has a password | Trigger on `auth.users` that empties it |
 | No `yes` from weak evidence | `checks` constraint on `weakest_trust` |

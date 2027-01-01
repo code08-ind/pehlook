@@ -25,6 +25,7 @@ const CODES: [ProblemCode, number][] = [
   ['PHOTO_UNREADABLE', 422],
   ['TOO_MANY_REQUESTS', 429],
   ['SERVER_ERROR', 500],
+  ['PREVIEWS_PAUSED', 503],
 ];
 
 const request = () => new Request('http://x/test/private-token-abc?phone=9999999999');
@@ -112,6 +113,8 @@ Deno.test(
       ['PH002', 'WRONG_STATE'],
       ['PH003', 'IDEMPOTENCY_CONFLICT'],
       ['PH004', 'NOT_FOUND'],
+      ['PH005', 'PREVIEWS_PAUSED'],
+      ['PH006', 'INVALID_REQUEST'],
       ['23505', 'SERVER_ERROR'],
       ['constructor', 'SERVER_ERROR'],
     ] as const) {

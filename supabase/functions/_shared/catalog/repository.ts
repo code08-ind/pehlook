@@ -172,3 +172,26 @@ export async function findProduct(userId: string, id: string): Promise<ProductRo
     .throwOnError();
   return data && maySee(userId, data) ? data : null;
 }
+
+type FactRow = ProductRow['product_facts'][number];
+
+/** The current facts with these names, for each variant. */
+export async function findFacts(
+  variantIds: string[],
+  keys: string[],
+): Promise<{ id: string; facts: FactRow[] }[]> {
+  const { data } = await db()
+    .from('product_variants')
+    .select(
+      'id, products!inner(product_facts(fact_key, variant_id, value_number, value_text, unit, trust, source, observed_at))',
+    )
+    .in('id', variantIds)
+    .in('products.product_facts.fact_key', keys)
+    .is('products.product_facts.replaced_at', null)
+    .returns<{ id: string; products: { product_facts: FactRow[] } }[]>()
+    .throwOnError();
+  return data.map(({ id, products }) => ({
+    id,
+    facts: products.product_facts.filter((fact) => !fact.variant_id || fact.variant_id === id),
+  }));
+}

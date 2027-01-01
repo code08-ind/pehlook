@@ -4,7 +4,7 @@
 
 **Last updated:** 1 January 2027
 **Current phase:** 3, Core backend, on the local Supabase. Phases 0 and 1 still have tasks that wait for people or accounts
-**Next tasks:** P3-06 (queues and the preview job flow). P3-04 runs on a local stand-in until the Cloudflare account exists. P3-02 has Google and Apple switched off until their accounts exist. Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
+**Next tasks:** P3-07 (credits). P3-04 runs on a local stand-in until the Cloudflare account exists. P3-02 has Google and Apple switched off until their accounts exist. Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
 
 These phases are the order of building, not separate releases. Users get one complete launch in phase 11.
 
@@ -117,7 +117,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | P3-03 | Build consent records (FR-40) | P3-02 | Withdrawal stops new use at once | In review |
 | P3-04 | Build private photo upload (FR-02) | P3-02 | Location data is removed and links expire | In review |
 | P3-05 | Build products, facts and scans (FR-01, FR-21) | P3-01 | QR, barcode, photo and manual paths work | In review |
-| P3-06 | Build queues and the preview job flow (FR-03) | P3-04 | A test job survives a crash without repeating | Not started |
+| P3-06 | Build queues and the preview job flow (FR-03) | P3-04 | A test job survives a crash without repeating | In review |
 | P3-07 | Build credits (FR-42) | P3-01 | Both balances match their entries after 1,000 parallel requests, and a month reset leaves paid previews untouched | Not started |
 | P3-08 | Build lists and history (FR-06, FR-07) | P3-05 | Contract tests pass | Not started |
 | P3-09 | Build deletion and export (FR-41) | P3-04 | A test account leaves no files or personal data | Not started |
@@ -337,6 +337,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
+| 1 Jan 2027 | P3-06: preview queues and the job flow, with `POST /previews`, reading and cancelling. A worker was stopped at every step, and a real worker process was killed: nothing that was saved is made again. 35 database tests and 9 live tests. **Left:** the real picture maker and its checks (phase 2), the list of previews (P3-08), deleting one, and pictures left behind by a crash (P3-09), push messages, and `occasion` (P5-06) |
 | 1 Jan 2027 | P3-05: scans by QR tag, barcode, photo and known link, public tag pages, and a person's own items with their facts. Only a tag or an exact barcode selects a product. Photos are read by recorded answers in tests, and by nothing outside them until a model is chosen (P2-06). 7 unit tests, 28 database tests and 13 live tests. **Left:** the real model (P2-06), image similarity (P2-03), and reading a shop's page from a link (P4-02) |
 | 1 Jan 2027 | P1-04: GitHub runs the checks again, for the code and for the database, so its blocker is removed |
 | 1 Jan 2027 | P3-04: private photo upload, with signed links that end after 10 minutes (sending) and 5 minutes (viewing). Location, phone details and hidden films are removed from JPEG, PNG, WebP and HEIC without changing the picture, its turn or its colours. The local Supabase storage stands in for R2. 16 cleaning tests, 17 database tests and 11 live tests. **Left:** the real bucket with its one-day rule for `new/` (P1-05), the hourly removal of expired photos and leftover files (P3-09), and the dark, blurred and cropped checks, which come with capture (P4-03) |

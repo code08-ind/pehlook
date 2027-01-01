@@ -46,14 +46,23 @@ The queue is in the same database, so the job and the credit are saved together 
 
 | Queue | Job | Worker | Retries |
 | --- | --- | --- | --- |
-| `preview-paid` | Make a preview | Python | 3, then dead-letter |
-| `preview-free` | Make a preview | Python | 3, then dead-letter |
+| `preview_paid` | Make a preview | Python, to be confirmed in phase 2 | Given out 5 times, with 3 tries in all, then put aside |
+| `preview_free` | Make a preview | The same | The same |
 | `media` | Check a photo and make thumbnails | Python | 3 |
 | `matching` | Find similar products | Python | 3 |
 | `general` | Push messages, exports, price updates | Function | 5 |
 | `deletion` | Remove files and rows | Function | Until done, with an alert at 20 hours |
 
-Queues can deliver a job twice, so each job checks the saved state first. A preview worker continues from the last saved attempt, and never makes a fourth.
+Queues can deliver a job twice, so each job checks the saved state first. A preview worker continues from the last saved attempt, and never makes a fourth. The other queues are created by the tasks that need them.
+
+**How a preview job survives a crash**
+
+1. A worker takes a job for 3 minutes, and every step gives it 3 more. A silent worker has crashed, and the job goes to another.
+2. Each time a job is given out it gets a new key. A slow worker that wakes up late is refused at its next step, before it can call an AI.
+3. A try is saved before the AI is called, and its picture is stored under the try's own ID (`made/<id>`). The next worker looks there first and uses the picture that was already paid for.
+4. Only an answer that was lost on its way is paid for twice. It still counts as one of the three tries.
+
+The worker is in `workers/preview`. `pnpm worker` runs it with a test picture, which says that it is one.
 
 **Scheduled jobs**
 
@@ -230,7 +239,7 @@ Provider and model names live in settings. A circuit breaker switches to the bac
 
 A barcode on a person's own item is not saved, because one wrong entry would mislead everybody who scans it.
 
-**Until phase 2 chooses a model**, no photo is read: the scan gives `no_match` and the person types the item. The model goes behind `VisionReader` in `_shared/catalog/vision.ts`. Look-alikes are found by brand, model number and name. Image similarity needs the Python worker. Matching runs inside the request now, and moves to the `matching` queue with P3-06.
+**Until phase 2 chooses a model**, no photo is read: the scan gives `no_match` and the person types the item. The model goes behind `VisionReader` in `_shared/catalog/vision.ts`. Look-alikes are found by brand, model number and name. Image similarity needs the Python worker. Matching runs inside the request now, and moves to a `matching` queue when a real model makes it slow.
 
 A pasted link is compared with the addresses of known offers. The page itself is never opened, because an address from a person could point inside our own network.
 
@@ -287,7 +296,8 @@ Normal test runs use recorded AI answers. Only accuracy tests call paid models.
 | `VISION_MODEL`, `VISION_MODEL_SMALL` | Provider model names |
 | `DAILY_AI_BUDGET_USD` | Set for each environment |
 | `VISION_READER` | `recorded`, only on a developer's computer: fixed answers in place of a paid model |
-| `R2_ENDPOINT`, `R2_PHOTOS_BUCKET` | `https://<account>.r2.cloudflarestorage.com`, `photos` |
+| `R2_ENDPOINT` | `https://<account>.r2.cloudflarestorage.com` |
+| `R2_PHOTOS_BUCKET`, `R2_PREVIEWS_BUCKET` | `photos`, `previews`. Kept apart, and both private |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret. Only for this bucket |
 | `R2_LINK_ENDPOINT` | Only on a developer's computer, where the local Supabase stands in for R2 |
 
