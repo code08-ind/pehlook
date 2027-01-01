@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 
 /** Titles for logs and developers. The apps show their own words for each code. */
 const PROBLEMS = {
@@ -11,13 +11,19 @@ const PROBLEMS = {
   NOT_FOUND: [404, 'Not found'],
   WRONG_METHOD: [405, 'Wrong method'],
   WRONG_STATE: [409, 'Not allowed in the current state'],
+  IDEMPOTENCY_CONFLICT: [409, 'This key was used for a different request'],
+  PHOTO_UNREADABLE: [422, 'Not a photo this can read'],
   TOO_MANY_REQUESTS: [429, 'Too many tries'],
   SERVER_ERROR: [500, 'Something went wrong'],
 } as const;
 export type ProblemCode = keyof typeof PROBLEMS;
 
 /** Rules the database keeps itself, by the code it raises. See supabase/migrations. */
-const RAISED: Record<string, ProblemCode> = { PH001: 'CONSENT_REQUIRED', PH002: 'WRONG_STATE' };
+const RAISED: Record<string, ProblemCode> = {
+  PH001: 'CONSENT_REQUIRED',
+  PH002: 'WRONG_STATE',
+  PH003: 'IDEMPOTENCY_CONFLICT',
+};
 
 function problemOf(error: unknown): ProblemCode {
   if (error instanceof ProblemError) return error.code;
@@ -50,6 +56,27 @@ export async function readBody<T>(req: Request, shape: ZodType<T>): Promise<T> {
   const { success, data } = shape.safeParse(await readJson(req));
   if (!success) throw new ProblemError('INVALID_REQUEST');
   return data;
+}
+
+const uuid = z.uuid();
+
+/** An ID from the address. One that can't exist is simply not found. */
+export function idOf(part: string | undefined): string {
+  const { success, data } = uuid.safeParse(part);
+  if (!success) throw new ProblemError('NOT_FOUND');
+  return data;
+}
+
+/** The `Idempotency-Key` header, which makes it safe to send a request twice. */
+export function retryKey(req: Request): string {
+  const { success, data } = uuid.safeParse(req.headers.get('idempotency-key'));
+  if (!success) throw new ProblemError('INVALID_REQUEST');
+  return data;
+}
+
+/** Return this to answer 201 in place of 200. */
+export class Created {
+  constructor(readonly body: unknown) {}
 }
 
 /**
@@ -137,7 +164,11 @@ export function handle(name: string, routes: Routes) {
       if (!found) throw new ProblemError('NOT_FOUND');
       const route = Object.hasOwn(methods, req.method) ? methods[req.method as Method] : undefined;
       if (!route) throw new ProblemError('WRONG_METHOD');
-      res = Response.json(await route.answer({ req, params: found.params }), { headers });
+      const answer = await route.answer({ req, params: found.params });
+      res =
+        answer instanceof Created
+          ? Response.json(answer.body, { headers, status: 201 })
+          : Response.json(answer, { headers });
     } catch (error) {
       const code = problemOf(error);
       if (code === 'SERVER_ERROR') {

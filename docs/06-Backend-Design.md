@@ -48,7 +48,7 @@ The queue is in the same database, so the job and the credit are saved together 
 | --- | --- | --- | --- |
 | `preview-paid` | Make a preview | Python | 3, then dead-letter |
 | `preview-free` | Make a preview | Python | 3, then dead-letter |
-| `media` | Check a photo, remove location data, make thumbnails | Python | 3 |
+| `media` | Check a photo and make thumbnails | Python | 3 |
 | `matching` | Find similar products | Python | 3 |
 | `general` | Push messages, exports, price updates | Function | 5 |
 | `deletion` | Remove files and rows | Function | Until done, with an alert at 20 hours |
@@ -248,7 +248,8 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 
 ## 9. Privacy jobs
 
-- **Upload:** location and device data are removed before a photo is used.
+- **Upload:** location and device data are removed before a photo is used, by `_shared/media/clean.ts`, when the app says the upload is complete. It copies only the parts of the file it knows to be picture, its turn and its colours, so unknown data never stays. The file that came is under `new/` and is never shown; the cleaned one is under `kept/`.
+- **Storage settings:** the R2 bucket is private, has a rule that deletes `new/` after one day, and lets the website send `PUT` with `Content-Type`.
 - **Withdrawn consent:** new use stops at once, and queued jobs are cancelled. The database enforces it: a worker must save each try in `preview_attempts` *before* it sends a photo to an AI provider, and is refused there. Finished previews stay until the person deletes them. Returning the credit of a cancelled preview comes with credits (P3-07).
 - **Whole Occasion:** if someone withdraws, the shared picture is deleted and must be made again without them.
 - **Deletion:** files first, then rows, following the [database order](05-Database-Design.md#13-keeping-and-deleting-data).
@@ -279,6 +280,10 @@ Normal test runs use recorded AI answers. Only accuracy tests call paid models.
 | `IMAGE_MODEL_SOFT`, `IMAGE_MODEL_BACKUP` | Provider model names |
 | `VISION_MODEL`, `VISION_MODEL_SMALL` | Provider model names |
 | `DAILY_AI_BUDGET_USD` | Set for each environment |
-| `MEDIA_LINK_SECONDS` | 300 |
+| `R2_ENDPOINT`, `R2_PHOTOS_BUCKET` | `https://<account>.r2.cloudflarestorage.com`, `photos` |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret. Only for this bucket |
+| `R2_LINK_ENDPOINT` | Only on a developer's computer, where the local Supabase stands in for R2 |
+
+View links last 5 minutes and upload links 10. These are fixed in the code, because the privacy promise depends on them.
 
 A test checks that every setting a function reads is documented and present before a deploy.

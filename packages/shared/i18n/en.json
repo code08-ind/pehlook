@@ -48,6 +48,8 @@
   "errors.ADULTS_ONLY": "Pehlook is for people aged 18 or over",
   "errors.ACCOUNT_PAUSED": "Your account is paused. Please write to us",
   "errors.NOT_FOUND": "We couldn't find that",
+  "errors.IDEMPOTENCY_CONFLICT": "Something changed since you tried. Please start again",
+  "errors.PHOTO_UNREADABLE": "We couldn't read this photo. Please try another one",
   "errors.TOO_MANY_REQUESTS": "Too many tries. Please wait",
   "errors.SERVER_ERROR": "Something went wrong. Please try again"
 }

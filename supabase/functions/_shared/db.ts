@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-function setting(name: string) {
+export function setting(name: string) {
   const value = Deno.env.get(name);
   if (!value) throw new Error(`${name} is not set`);
   return value;

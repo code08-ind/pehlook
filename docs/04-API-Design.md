@@ -75,6 +75,7 @@ Asking for something that belongs to another user returns `404`, so the API neve
 | 409 | `WRONG_STATE` | Not allowed in the current state |
 | 410 | `LINK_EXPIRED` | The private link has ended |
 | 422 | `PHOTO_TOO_DARK`, `PHOTO_BLURRED`, `PHOTO_CROPPED` | Photo problem the user can fix |
+| 422 | `PHOTO_UNREADABLE` | Damaged, or not a JPEG, PNG, WebP or HEIC photo |
 | 422 | `PHOTO_NOT_ALLOWED` | Fails the safety rules |
 | 429 | `TOO_MANY_REQUESTS` | Wait for `Retry-After` seconds |
 | 503 | `PREVIEWS_PAUSED` | AI providers are unavailable |
@@ -86,6 +87,7 @@ Asking for something that belongs to another user returns `404`, so the API neve
 | Sign-in code | 1 a minute per email address, 30 every 5 minutes per network address |
 | Code attempts | 30 every 5 minutes per network address. Codes have 8 digits and work once, for 10 minutes |
 | Previews | 10 a minute per user |
+| Photo uploads | 60 an hour per user |
 | Votes | 20 a minute per network address |
 | Everything else | 120 a minute per user |
 
@@ -296,14 +298,30 @@ Webhooks check the sender's signature, save the event ID and ignore repeats.
   "id": "0193f0c2-1111-7000-8000-000000000001",
   "status": "pending",
   "upload": {
+    "method": "PUT",
     "url": "https://uploads.example/...",
-    "fields": { "key": "..." },
+    "headers": { "Content-Type": "image/jpeg" },
     "expiresAt": "2026-12-27T10:20:00Z"
   }
 }
 ```
 
-Accepts JPEG, PNG, WebP and HEIC up to 15 MB. The upload goes straight to storage, then the app calls `complete`.
+Accepts JPEG, PNG, WebP and HEIC up to 15 MB. The app sends the file straight to storage with this method and these headers, within 10 minutes. R2 has no form uploads, so it is a `PUT`. Storage refuses any other size or type. Then the app calls `complete`.
+
+`complete` saves a copy without the location, phone details and everything else that is not the picture, deletes the file that came, and returns the photo. `GET /media/{id}` returns the same:
+
+```json
+{
+  "id": "0193f0c2-1111-7000-8000-000000000001",
+  "kind": "person",
+  "status": "ready",
+  "widthPx": 1536,
+  "heightPx": 2048,
+  "view": { "url": "https://uploads.example/...", "expiresAt": "2026-12-27T10:15:00Z" }
+}
+```
+
+`status` is `pending`, `ready` or `rejected`, and only a ready photo has a `view`. Calling `complete` before the file has arrived gives `409`, and calling it twice is fine. So is deleting twice.
 
 ### 5.2 Start a preview
 

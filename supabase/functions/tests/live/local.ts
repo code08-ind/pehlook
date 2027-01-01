@@ -7,7 +7,7 @@ const settings = new TextDecoder().decode(
   (await new Deno.Command('pnpm', { args: ['exec', 'supabase', 'status', '-o', 'env'] }).output())
     .stdout,
 );
-const local = (name: string) => {
+export const local = (name: string) => {
   const value = new RegExp(`^${name}="?([^"\n]+)`, 'm').exec(settings)?.[1];
   if (!value) throw new Error(`${name} not found. Is the local Supabase running? pnpm db:start`);
   return value;
@@ -27,7 +27,12 @@ export interface Answer {
 export async function call(
   method: string,
   path: string,
-  { token, body, key = appKey }: { token?: string; body?: unknown; key?: string } = {},
+  {
+    token,
+    body,
+    key = appKey,
+    headers,
+  }: { token?: string; body?: unknown; key?: string; headers?: Record<string, string> } = {},
 ): Promise<Answer> {
   const res = await fetch(`${URL}${path}`, {
     method,
@@ -35,6 +40,7 @@ export async function call(
       apikey: key,
       'content-type': 'application/json',
       ...(token && { authorization: `Bearer ${token}` }),
+      ...headers,
     },
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
@@ -67,6 +73,15 @@ export async function lastMail(email: string) {
   throw new Error('No email came');
 }
 
+// For some seconds after a start, the sign-in service sends its own email, which has no code.
+for (let i = 0; ; i++) {
+  const email = newEmail();
+  await askCode(email);
+  if (/\d{8}/.test((await lastMail(email)).subject)) break;
+  if (i === 30) throw new Error('Emails have no code');
+  await new Promise((done) => setTimeout(done, 1000));
+}
+
 export interface SignedIn {
   id: string;
   email: string;
@@ -87,6 +102,12 @@ export async function signIn(email = newEmail()): Promise<SignedIn> {
   const answer = await useCode(email, code!);
   if (answer.status !== 200) throw new Error(`Not signed in: ${answer.status}`);
   return signedIn(email, answer);
+}
+
+export async function anAdult() {
+  const person = await signIn();
+  await me('PATCH', person.token, { adult: true });
+  return person;
 }
 
 /** Changes the database directly, as staff or a job would. */

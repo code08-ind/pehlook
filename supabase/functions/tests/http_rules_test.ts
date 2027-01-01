@@ -21,6 +21,8 @@ const CODES: [ProblemCode, number][] = [
   ['NOT_FOUND', 404],
   ['WRONG_METHOD', 405],
   ['WRONG_STATE', 409],
+  ['IDEMPOTENCY_CONFLICT', 409],
+  ['PHOTO_UNREADABLE', 422],
   ['TOO_MANY_REQUESTS', 429],
   ['SERVER_ERROR', 500],
 ];
@@ -108,6 +110,7 @@ Deno.test(
     for (const [raise, code] of [
       ['PH001', 'CONSENT_REQUIRED'],
       ['PH002', 'WRONG_STATE'],
+      ['PH003', 'IDEMPOTENCY_CONFLICT'],
       ['23505', 'SERVER_ERROR'],
       ['constructor', 'SERVER_ERROR'],
     ] as const) {

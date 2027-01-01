@@ -1,14 +1,9 @@
 import { assertEquals, assertMatch } from '@std/assert';
 import postgres from 'postgres';
-import { asService, call, databaseUrl, signIn, type SignedIn } from './local.ts';
+import { anAdult, asService, call, databaseUrl, signIn, type SignedIn } from './local.ts';
 
 const consents = (method: string, { token }: SignedIn, purpose = '', body?: unknown) =>
   call(method, `/functions/v1/me/consents${purpose && `/${purpose}`}`, { token, body });
-async function anAdult() {
-  const person = await signIn();
-  await call('PATCH', '/functions/v1/me', { token: person.token, body: { adult: true } });
-  return person;
-}
 const preview = (person: SignedIn) =>
   asService('POST', 'previews', { user_id: person.id, kind: 'space' });
 const statuses = async (person: SignedIn) =>
