@@ -8,7 +8,7 @@ truncate public.users, public.shops, public.products, public.rate_limits cascade
 
 select is(
   (select count(*)::int from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')),
-  49, 'every designed table is here');
+  51, 'every designed table is here');
 select is_empty(
   $$select relname from pg_class
     where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity$$,

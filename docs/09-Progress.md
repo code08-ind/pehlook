@@ -4,7 +4,7 @@
 
 **Last updated:** 1 January 2027
 **Current phase:** 3, Core backend, on the local Supabase. Phases 0 and 1 still have tasks that wait for people or accounts
-**Next tasks:** P3-09 (deletion and export). P3-04 runs on a local stand-in until the Cloudflare account exists. P3-02 has Google and Apple switched off until their accounts exist. Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
+**Next tasks:** the reviews at the end of phase 3, then phase 4. P3-04 runs on a local stand-in until the Cloudflare account exists. P3-02 has Google and Apple switched off until their accounts exist. Waiting for people: P0-01 and P0-05 (lawyer), P0-03 and P0-04 (interviews). Everything needed is in the [phase 0 kit](phase-0-kit.md)
 
 These phases are the order of building, not separate releases. Users get one complete launch in phase 11.
 
@@ -120,7 +120,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 | P3-06 | Build queues and the preview job flow (FR-03) | P3-04 | A test job survives a crash without repeating | In review |
 | P3-07 | Build credits (FR-42) | P3-01 | Both balances match their entries after 1,000 parallel requests, and a month reset leaves paid previews untouched | In review |
 | P3-08 | Build lists and history (FR-06, FR-07) | P3-05 | Contract tests pass | In review |
-| P3-09 | Build deletion and export (FR-41) | P3-04 | A test account leaves no files or personal data | Not started |
+| P3-09 | Build deletion and export (FR-41) | P3-04 | A test account leaves no files or personal data | In review |
 
 **Exit gate:** no endpoint lets one user see another user's data.
 
@@ -337,6 +337,7 @@ Phases 5 to 8 can run side by side. No dates are set, because the team size and 
 
 | Date | Change |
 | --- | --- |
+| 1 Jan 2027 | P3-09: deletion and export. A photo goes with its previews, and an account with everything: one test fills every table that can belong to a person, deletes the account and searches the whole database, and another does it with real files. The sign-in service's own log held emails, and is cleared too. Exports are ZIP files for 7 days. Files that nothing needs are deleted by a timer, also those that a crash left. 43 database tests and 5 tests with real storage. **Left:** the real email sender (P1-02), the alert for a deletion older than 20 hours (P1-07), what happens to a shop whose only owner leaves (P8), deletion for a paused account, and the lawyer's answer on what must be kept |
 | 1 Jan 2027 | P3-08: lists with a total, a budget and the Honest No (too expensive, already owned, doesn't fit), things people own with bills and warranties, and history of scans and previews. The answers have strict shapes in `packages/shared/src/answers.ts`, which the live tests check. 37 database tests and 6 live tests (the one for the list of previews runs alone, in `tests/load`, because workers in other tests would take its previews). **Left:** the repair warning, which needs repair facts about products; the words for the warnings (P4-05); shapes for the answers of earlier tasks |
 | 1 Jan 2027 | P3-07: credits. Five free previews each month in India, paid ones that never expire, shop-paid ones by tag, and every preview without a picture given back. 1,000 requests at once took exactly the 305 credits there were, and another 1,000 mixed ones lost none. 32 database tests and 4 load tests (`tests/load`, part of `pnpm db:test`). Lists now have pages (`_shared/pages.ts`). **Left:** buying packs, refunds and shop plans (P8-08), credits from staff (P8-09), and an alert for the nightly comparison (P1-07) |
 | 1 Jan 2027 | P3-06: preview queues and the job flow, with `POST /previews`, reading and cancelling. A worker was stopped at every step, and a real worker process was killed: nothing that was saved is made again. 35 database tests and 9 live tests. **Left:** the real picture maker and its checks (phase 2), the list of previews (P3-08), deleting one, and pictures left behind by a crash (P3-09), push messages, and `occasion` (P5-06) |

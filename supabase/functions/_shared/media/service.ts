@@ -1,13 +1,16 @@
 import { ProblemError } from '../http.ts';
 import { countTurn } from '../identity/repository.ts';
+import { deleteFiles } from '../privacy/files.ts';
 import { clean } from './clean.ts';
 import { deleteFile, readFile, saveFile, uploadLink, viewLink } from './files.ts';
 import {
+  expectFile,
   findPhoto,
   findReady,
   finishUpload,
-  markDeleted,
+  previewsOf,
   rejectUpload,
+  removePhoto,
   type Row,
   startUpload,
 } from './repository.ts';
@@ -79,6 +82,7 @@ export async function completeUpload(userId: string, id: string): Promise<Photo>
   // Each try has its own name, so one that loses can't delete the file of the one that won.
   const key = `kept/${crypto.randomUUID()}`;
   let finished = false;
+  await expectFile(key);
   try {
     await saveFile(key, photo.bytes, photo.mimeType);
     finished = await finishUpload(userId, id, key, photo);
@@ -89,8 +93,13 @@ export async function completeUpload(userId: string, id: string): Promise<Photo>
   return shown(await theirs(userId, id));
 }
 
-export async function readPhoto(userId: string, id: string): Promise<Photo> {
-  return shown(await theirs(userId, id));
+/** `previewCount` is for the question before deleting: "this photo and the 3 previews made from it". */
+export async function readPhoto(
+  userId: string,
+  id: string,
+): Promise<Photo & { previewCount: number }> {
+  const row = await theirs(userId, id);
+  return { ...(await shown(row)), previewCount: await previewsOf(userId, id) };
 }
 
 /** A person's own ready photo, for a step that reads what is on it. */
@@ -115,10 +124,9 @@ export async function photoLinks(ids: string[]) {
   );
 }
 
-/** Asking again is fine, and tries again to delete files that could not be deleted before. */
+/** With the previews made from it. Asking again is fine. What can't be deleted now is, within the hour. */
 export async function deletePhoto(userId: string, id: string) {
-  const key = await markDeleted(userId, id);
-  if (!key) throw new ProblemError('NOT_FOUND');
-  await Promise.all([deleteFile(key), deleteFile(arrival(id))]);
-  return { id, status: 'deleted' };
+  const { files, previews } = await removePhoto(userId, id);
+  await deleteFiles(files);
+  return { id, status: 'deleted', previewsDeleted: previews };
 }

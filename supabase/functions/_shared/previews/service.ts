@@ -4,8 +4,16 @@ import { sizesOf, showVariants } from '../catalog/service.ts';
 import { ProblemError } from '../http.ts';
 import { countTurn } from '../identity/repository.ts';
 import { photoLinks } from '../media/service.ts';
+import { deleteFiles } from '../privacy/files.ts';
 import { type Page, paged, type Paged } from '../pages.ts';
-import { cancelQueued, findPreview, findPreviews, type Row, startPreview } from './repository.ts';
+import {
+  cancelQueued,
+  findPreview,
+  findPreviews,
+  removePreview,
+  type Row,
+  startPreview,
+} from './repository.ts';
 import type { NewPreview, PastPreview, Preview } from './schemas.ts';
 
 const PREVIEWS_A_MINUTE = 10;
@@ -95,4 +103,10 @@ export async function cancelPreview(userId: string, id: string): Promise<Preview
   const row = await theirs(userId, id);
   if (row.status !== 'cancelled') throw new ProblemError('WRONG_STATE');
   return show(userId, row);
+}
+
+/** With its picture. One that is being made can't be deleted until it ends. */
+export async function deletePreview(userId: string, id: string) {
+  await deleteFiles(await removePreview(userId, id));
+  return { id, status: 'deleted' };
 }

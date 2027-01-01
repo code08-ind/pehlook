@@ -11,6 +11,11 @@
     "pooler": { "enabled": false, "port": 58329 },
     "migrations": { "enabled": true },
     "seed": { "enabled": false },
+    // How the database's timer calls the jobs function. Hosted projects have their own secret.
+    "vault": {
+      "jobs_url": "http://kong:8000/functions/v1/jobs",
+      "jobs_secret": "only-for-this-computer",
+    },
   },
   "studio": { "enabled": false, "port": 58323 },
   "local_smtp": { "enabled": true, "port": 58324 },
@@ -83,6 +88,8 @@
       "R2_SECRET_ACCESS_KEY": "850181e4652dd023b7a98c58ae0d2d34bd487ee0cc3254aed6eda37307425907",
       // Recorded answers in place of a paid model. Never outside this computer.
       "VISION_READER": "recorded",
+      "MAIL_URL": "http://host.docker.internal:58324/api/v1/send",
+      "JOBS_SECRET": "only-for-this-computer",
       "R2_PHOTOS_BUCKET": "photos",
       "R2_PREVIEWS_BUCKET": "previews",
       // By way of this computer, because the storage checks the port 58321 as part of the signature.
@@ -104,5 +111,6 @@
     "credits": { "verify_jwt": false },
     "lists": { "verify_jwt": false },
     "owned-items": { "verify_jwt": false },
+    "jobs": { "verify_jwt": false },
   },
 }

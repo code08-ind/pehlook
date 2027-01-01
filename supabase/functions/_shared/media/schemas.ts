@@ -19,3 +19,6 @@ export interface Photo {
   /** Only for a photo that is ready. */
   view: { url: string; expiresAt: string } | null;
 }
+
+/** The largest picture we make, which can be larger than a photo that was sent. */
+export const MAX_PICTURE_BYTES = 30 * 1024 * 1024;

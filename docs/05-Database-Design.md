@@ -706,6 +706,7 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | `20270106100000_preview_jobs.sql` | The `preview_paid` and `preview_free` queues, and the steps of a preview job: `start_preview`, `take_preview_job`, `continue_preview`, `begin_attempt`, `judge_attempt`, `finish_preview` and `end_preview` |
 | `20270107100000_credits.sql` | `open_account`, which also starts a new month, `take_credit`, `read_credits`, `credit_accounts.free_month`, and triggers that keep balances equal to their entries and give a credit back. `credit_mismatches` runs every night |
 | `20270108100000_lists.sql` | `create_list`, `put_list_item`, `priced_items`, `list_totals`, `list_doubts` (the Honest No) and `save_owned_item`; `list_items.added_at` and `owned_items.created_at` |
+| `20270109100000_privacy.sql` | `file_deletions` and the triggers that fill it, `export_parts`, `delete_photo`, `delete_preview`, `ask_data_request`, `personal_data`, `erase_user` and `clean_up` |
 
 ## 11. Rules the database enforces
 
@@ -768,10 +769,12 @@ These periods are proposals. A lawyer must confirm how a one-year retention duty
 **Account deletion order**
 
 1. Set `users.status` to `deletion_pending` and sign the person out everywhere.
-2. Delete stored files, then their `media_assets` rows.
-3. Delete lists, spaces, previews, polls, feedback and consents.
-4. Email the user that it is done, then delete the `auth.users` row, clear the email and name, and set the status to `deleted`. The empty row keeps `data_requests` valid.
-5. Mark the request `done` and write an audit event with no personal data.
+2. Wait 3 minutes, so that no request that began before can still save something.
+3. Delete every stored file. If one fails, nothing else is deleted, and it is tried again 5 minutes later.
+4. In one transaction, by `erase_user`: delete the rows of every table that links to `users`, the person's own items, the `auth.users` row and their lines in the log of the sign-in service, which hold the email. Clear the email and name, and set the status to `deleted`. The empty row keeps `data_requests` valid. Mark the request `done` and write an audit event with no personal data.
+5. Email the person that it is done, because only then is it true. The address is kept nowhere any more, so this is tried once.
+
+**Files:** a file is put in `file_deletions` in the same transaction that stops using it, so a crash leaves none behind. A file that is saved before its row (`expect_file`) is deleted after an hour if no row names it.
 
 ## 14. Migrations and access
 

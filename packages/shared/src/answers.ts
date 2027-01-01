@@ -162,9 +162,29 @@ export const ownedItem = z.strictObject({
 /** `GET /owned-items` */
 export const ownedItems = pageOf(ownedItem);
 
+/** `DELETE /media/{id}` */
+export const photoDeleted = z.strictObject({
+  id,
+  status: z.literal('deleted'),
+  previewsDeleted: count,
+});
+/** `POST /me/data-requests` and `GET /me/data-requests/{id}` */
+export const dataRequest = z.strictObject({
+  id,
+  kind: z.enum(['export', 'delete_account']),
+  status: z.enum(['open', 'running', 'done', 'failed']),
+  requestedAt: time,
+  completedAt: time.nullable(),
+  availableUntil: time.nullable(),
+  files: z.array(
+    z.strictObject({ name: z.string(), byteSize: count, url: z.url(), expiresAt: time }),
+  ),
+});
+
 export type ScanHistory = z.infer<typeof scanHistory>;
 export type PreviewHistory = z.infer<typeof previewHistory>;
 export type Credits = z.infer<typeof credits>;
 export type Lists = z.infer<typeof lists>;
 export type List = z.infer<typeof list>;
 export type OwnedItem = z.infer<typeof ownedItem>;
+export type DataRequest = z.infer<typeof dataRequest>;

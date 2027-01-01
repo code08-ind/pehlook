@@ -109,8 +109,8 @@ Supabase Auth handles email codes, Google, Apple, token renewal and sign-out, so
 | `PUT /me/consents/{purpose}` | Give consent to the text the app showed: `{ "policyVersion": "..." }`. An older text gives `409` | User |
 | `DELETE /me/consents/{purpose}` | Withdraw consent, and cancel previews that are still being made | User |
 | `POST /feedback` | Send a rating, a comment and an optional screenshot | User |
-| `POST /me/data-requests` † | Ask for an export or account deletion | User |
-| `GET /me/data-requests/{id}` | Check its progress | User |
+| `POST /me/data-requests` † | Ask for an export or account deletion: `{ "kind": "export" }` or `"delete_account"`. Also before declaring to be an adult. Asking for deletion signs the person out everywhere, at once | User |
+| `GET /me/data-requests/{id}` | Check its progress. A finished export has `files` with links, until `availableUntil` | User |
 
 ```json
 {
@@ -139,7 +139,7 @@ The three consent addresses all return the current `policyVersion` and one item 
 | `POST /media` † | Get a private upload link | User, Shop |
 | `POST /media/{id}/complete` | Confirm the upload and start checks | User, Shop |
 | `GET /media/{id}` | Get status and a 5-minute view link | User, Shop |
-| `DELETE /media/{id}` | Delete the photo | User, Shop |
+| `DELETE /media/{id}` | Delete the photo and the previews made from it. `previewCount` in `GET /media/{id}` is how many | User, Shop |
 
 ### 4.3 Scans and products (FR-01, FR-21, FR-34, FR-38, FR-39)
 
@@ -185,7 +185,7 @@ The three consent addresses all return the current `policyVersion` and one item 
 | `GET /previews` | List previews, without cancelled ones | User |
 | `GET /previews/{id}` | Read status, result, labels and guesses | User |
 | `POST /previews/{id}/cancel` | Stop a queued preview | User |
-| `DELETE /previews/{id}` | Delete a preview | User |
+| `DELETE /previews/{id}` | Delete a preview and its picture. `409` while it is being made | User |
 | `POST /previews/{id}/participants` † | Invite adults to a Whole Occasion | User |
 | `GET /invites/{token}` | See what is being asked | Link |
 | `POST /invites/{token}/respond` | Approve with a photo, or refuse | User and Link |

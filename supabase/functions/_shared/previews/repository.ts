@@ -63,3 +63,8 @@ export async function findPreviews(userId: string, { limit, after }: Page): Prom
   const { data } = await rows.returns<Row[]>().throwOnError();
   return data;
 }
+
+/** Returns the names of its files. */
+export async function removePreview(userId: string, id: string): Promise<string[]> {
+  return (await db().rpc('delete_preview', { p_user: userId, p_id: id }).throwOnError()).data;
+}

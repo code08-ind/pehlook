@@ -70,7 +70,8 @@ The worker is in `workers/preview`. `pnpm worker` runs it with a test picture, w
 | --- | --- |
 | Send due reminders | Every 15 minutes |
 | Recalculate accuracy scores | Daily |
-| Delete expired photos, codes and keys | Hourly |
+| Delete expired photos, exports and keys | Hourly |
+| Delete files that nothing needs, and work on exports and deletions | Every 5 minutes |
 | Compare both credit balances with their entries | Daily |
 | Mark old prices and stock as out of date | Hourly |
 | Run the weekly accuracy test | Weekly |
@@ -267,8 +268,9 @@ Each account has two balances. `free_balance` holds the monthly allowance, and `
 - **Storage settings:** the R2 bucket is private, has a rule that deletes `new/` after one day, and lets the website send `PUT` with `Content-Type`.
 - **Withdrawn consent:** new use stops at once, and queued jobs are cancelled. The database enforces it: a worker must save each try in `preview_attempts` *before* it sends a photo to an AI provider, and is refused there. Finished previews stay until the person deletes them. The credit of a cancelled preview goes back.
 - **Whole Occasion:** if someone withdraws, the shared picture is deleted and must be made again without them.
-- **Deletion:** files first, then rows, following the [database order](05-Database-Design.md#13-keeping-and-deleting-data).
-- **Export:** a private ZIP of the user's data, available for 7 days.
+- **The timer:** every 5 minutes the database calls `POST /jobs/privacy`, if there is something to do. It deletes due files and works on requests. Its address and secret are in Supabase's vault.
+- **Deletion:** files first, then rows, following the [database order](05-Database-Design.md#13-keeping-and-deleting-data). Usually done within 10 minutes; the limit is 24 hours.
+- **Export:** private ZIP files with `data.json` and the photos, each of about 40 MB, available for 7 days. Three a day at most. Deleting a photo or preview also deletes an export with a copy of it.
 
 ## 10. Testing
 
@@ -295,6 +297,8 @@ Normal test runs use recorded AI answers. Only accuracy tests call paid models.
 | `IMAGE_MODEL_SOFT`, `IMAGE_MODEL_BACKUP` | Provider model names |
 | `VISION_MODEL`, `VISION_MODEL_SMALL` | Provider model names |
 | `DAILY_AI_BUDGET_USD` | Set for each environment |
+| `JOBS_SECRET` | Secret. The same value as `jobs_secret` in the vault, next to `jobs_url` |
+| `MAIL_URL` | Where our own emails go. Only Mailpit on a developer's computer, until the real sender is chosen |
 | `VISION_READER` | `recorded`, only on a developer's computer: fixed answers in place of a paid model |
 | `R2_ENDPOINT` | `https://<account>.r2.cloudflarestorage.com` |
 | `R2_PHOTOS_BUCKET`, `R2_PREVIEWS_BUCKET` | `photos`, `previews`. Kept apart, and both private |

@@ -189,7 +189,7 @@ Deno.test('a deleted photo is gone, its links too, and deleting twice is fine', 
   assertEquals(await exists(key), true);
   for (let i = 0; i < 2; i++) {
     const { status, body } = await media('DELETE', person, `/${id}`);
-    assertEquals([status, body], [200, { id, status: 'deleted' }]);
+    assertEquals([status, body], [200, { id, status: 'deleted', previewsDeleted: 0 }]);
   }
   assertEquals(await exists(key), false);
   assertEquals((await open(view.url)).status, 404);

@@ -5,6 +5,7 @@ import { newPreview } from '../_shared/previews/schemas.ts';
 import {
   askPreview,
   cancelPreview,
+  deletePreview,
   readPreview,
   readPreviews,
 } from '../_shared/previews/service.ts';
@@ -22,7 +23,10 @@ Deno.serve(
           ),
       ),
     },
-    '/:id': { GET: adult(({ params, person }) => readPreview(person.id, idOf(params.id))) },
+    '/:id': {
+      GET: adult(({ params, person }) => readPreview(person.id, idOf(params.id))),
+      DELETE: adult(({ params, person }) => deletePreview(person.id, idOf(params.id))),
+    },
     '/:id/cancel': {
       POST: adult(({ params, person }) => cancelPreview(person.id, idOf(params.id))),
     },

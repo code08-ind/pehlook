@@ -71,17 +71,22 @@ export async function rejectUpload(userId: string, id: string) {
     .throwOnError();
 }
 
-/** From here on nobody can open it. Returns where its file was, or null if it isn't theirs. */
-export async function markDeleted(userId: string, id: string): Promise<string | null> {
-  const { data } = await db()
-    .from('media_assets')
-    .update({ status: 'deleted', deleted_at: new Date().toISOString() })
-    .eq('owner_user_id', userId)
-    .eq('id', id)
-    .select('storage_key')
-    .maybeSingle<{ storage_key: string }>()
-    .throwOnError();
-  return data?.storage_key ?? null;
+/** Takes the photo and the previews made from it away from everyone, and names their files. */
+export async function removePhoto(
+  userId: string,
+  id: string,
+): Promise<{ files: string[]; previews: number }> {
+  return (await db().rpc('delete_photo', { p_user: userId, p_id: id }).throwOnError()).data;
+}
+
+export async function previewsOf(userId: string, id: string): Promise<number> {
+  const { data } = await db().rpc('previews_of_photo', { p_user: userId, p_id: id }).throwOnError();
+  return data.length;
+}
+
+/** Before saving a file: if nothing points to it in an hour, it is deleted. */
+export async function expectFile(key: string) {
+  await db().rpc('expect_file', { p_key: key }).throwOnError();
 }
 
 /** Ready photos by ID, whoever owns them. */
