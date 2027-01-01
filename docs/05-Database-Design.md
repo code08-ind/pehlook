@@ -702,13 +702,17 @@ CREATE INDEX outbox_events_waiting_idx ON outbox_events (created_at) WHERE publi
 | `20270102100000_sign_in.sql` | `rate_limits`, which counts requests and is emptied hourly. `users` and `user_profiles` rows appear by themselves when an email address is proven, and follow a changed address. `signed_in` tells a function who a token belongs to now, `take_turn` counts a request, and `save_me` changes an account |
 | `20270103100000_consent.sql` | `give_consent`, `withdraw_consent` and `require_consent`, and triggers that ask for a live consent before a photo of a person or home, a preview or a try is saved |
 | `20270104100000_media.sql` | `start_upload`, which makes a waiting photo once for each retry key, and `finish_upload`, which asks for consent again and points the row to the cleaned file |
+| `20270105100000_catalog.sql` | `scans.draft`, one saved form for barcodes, `claim_key` for every request that is safe to repeat, `save_item`, `save_facts` and `confirm_scan_with_item` for a person's own items, and `match_products`, which finds names and model numbers that look alike |
 
 ## 11. Rules the database enforces
 
 | Rule | How |
 | --- | --- |
 | No use of a photo without consent | Triggers on `media_assets`, `previews` and `preview_attempts`. They raise `PH001`, which the API sends as `CONSENT_REQUIRED` |
-| A retry key belongs to one request | `start_upload` raises `PH003`, which the API sends as `IDEMPOTENCY_CONFLICT` |
+| A barcode names one product | Saved as 14 digits. Numbers that shops give out themselves (starting with 2) are refused, because two shops use the same one for different things |
+| A fact's label follows from its source | `trust_of`, used by `save_facts` |
+| People change only their own private items | `save_facts` and `add_item` raise `PH004`, which the API sends as `NOT_FOUND` |
+| A retry key belongs to one request | `claim_key` raises `PH003`, which the API sends as `IDEMPOTENCY_CONFLICT` |
 | A preview that ended stays ended | Trigger on `previews`. It raises `PH002`, which the API sends as `WRONG_STATE` |
 | Nobody has a password | Trigger on `auth.users` that empties it |
 | No `yes` from weak evidence | `checks` constraint on `weakest_trust` |

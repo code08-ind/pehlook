@@ -1,4 +1,5 @@
 import { db } from '../db.ts';
+import { ProblemError } from '../http.ts';
 import type { Changes, Me } from './schemas.ts';
 
 interface Row {
@@ -42,4 +43,12 @@ export async function readMe(userId: string): Promise<Me> {
 
 export async function saveMe(userId: string, changes: Changes) {
   await db().rpc('save_me', { p_user: userId, p_changes: changes }).throwOnError();
+}
+
+/** Counts one action, such as an upload. Refuses it when there were too many. */
+export async function countTurn(key: string, limit: number, window: string) {
+  const { data: wait } = await db()
+    .rpc('take_turn', { p_key: key, p_limit: limit, p_window: window })
+    .throwOnError();
+  if (wait > 0) throw new ProblemError('TOO_MANY_REQUESTS', wait);
 }

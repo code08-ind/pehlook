@@ -111,6 +111,7 @@ Deno.test(
       ['PH001', 'CONSENT_REQUIRED'],
       ['PH002', 'WRONG_STATE'],
       ['PH003', 'IDEMPOTENCY_CONFLICT'],
+      ['PH004', 'NOT_FOUND'],
       ['23505', 'SERVER_ERROR'],
       ['constructor', 'SERVER_ERROR'],
     ] as const) {

@@ -23,6 +23,7 @@ const RAISED: Record<string, ProblemCode> = {
   PH001: 'CONSENT_REQUIRED',
   PH002: 'WRONG_STATE',
   PH003: 'IDEMPOTENCY_CONFLICT',
+  PH004: 'NOT_FOUND',
 };
 
 function problemOf(error: unknown): ProblemCode {
@@ -96,6 +97,10 @@ function describe(error: unknown) {
       .map((line) => line.trim()),
   };
 }
+
+/** For a problem the person never sees, because there is another way to go on. */
+export const logError = (where: string, error: unknown) =>
+  console.error(JSON.stringify({ function: where, ...describe(error) }));
 
 // Sign-in travels in a header, never in a cookie, so any website may ask without risk.
 const CORS = {

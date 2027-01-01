@@ -228,6 +228,12 @@ Provider and model names live in settings. A circuit breaker switches to the bac
 | Likely | Image similarity within the same group, then label text |
 | Decide | The user picks from up to five candidates |
 
+A barcode on a person's own item is not saved, because one wrong entry would mislead everybody who scans it.
+
+**Until phase 2 chooses a model**, no photo is read: the scan gives `no_match` and the person types the item. The model goes behind `VisionReader` in `_shared/catalog/vision.ts`. Look-alikes are found by brand, model number and name. Image similarity needs the Python worker. Matching runs inside the request now, and moves to the `matching` queue with P3-06.
+
+A pasted link is compared with the addresses of known offers. The page itself is never opened, because an address from a person could point inside our own network.
+
 Price comparison uses exact matches only. Similar items appear under a separate "Similar" heading.
 
 ## 8. Credits (FR-42)
@@ -280,6 +286,7 @@ Normal test runs use recorded AI answers. Only accuracy tests call paid models.
 | `IMAGE_MODEL_SOFT`, `IMAGE_MODEL_BACKUP` | Provider model names |
 | `VISION_MODEL`, `VISION_MODEL_SMALL` | Provider model names |
 | `DAILY_AI_BUDGET_USD` | Set for each environment |
+| `VISION_READER` | `recorded`, only on a developer's computer: fixed answers in place of a paid model |
 | `R2_ENDPOINT`, `R2_PHOTOS_BUCKET` | `https://<account>.r2.cloudflarestorage.com`, `photos` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret. Only for this bucket |
 | `R2_LINK_ENDPOINT` | Only on a developer's computer, where the local Supabase stands in for R2 |

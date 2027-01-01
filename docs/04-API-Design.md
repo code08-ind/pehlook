@@ -88,6 +88,7 @@ Asking for something that belongs to another user returns `404`, so the API neve
 | Code attempts | 30 every 5 minutes per network address. Codes have 8 digits and work once, for 10 minutes |
 | Previews | 10 a minute per user |
 | Photo uploads | 60 an hour per user |
+| Scans of a photo | 60 an hour per user |
 | Votes | 20 a minute per network address |
 | Everything else | 120 a minute per user |
 
@@ -323,7 +324,67 @@ Accepts JPEG, PNG, WebP and HEIC up to 15 MB. The app sends the file straight to
 
 `status` is `pending`, `ready` or `rejected`, and only a ready photo has a `view`. Calling `complete` before the file has arrived gives `409`, and calling it twice is fine. So is deleting twice.
 
-### 5.2 Start a preview
+### 5.2 Scan an item
+
+`POST /scans`, with one of these:
+
+```json
+{ "method": "qr", "code": "https://<domain>/t/PLK7Q2M9XA4T" }
+{ "method": "barcode", "code": "8901030865275" }
+{ "method": "photo", "mediaId": "0193f0c2-1111-7000-8000-000000000001" }
+{ "method": "link", "url": "https://shop.example/sofa" }
+```
+
+`201 Created`
+
+```json
+{
+  "id": "0193f0c2-7777-7000-8000-000000000007",
+  "method": "photo",
+  "status": "needs_choice",
+  "product": null,
+  "offer": null,
+  "candidates": [
+    {
+      "productId": "0193f0c2-8888-7000-8000-000000000008",
+      "variantId": "0193f0c2-3333-7000-8000-000000000003",
+      "name": "Induction Pan 24 cm", "brand": "Hawk", "group": "kitchen", "label": "Standard",
+      "photo": { "url": "https://media.example/...", "expiresAt": "2026-12-27T10:25:00Z" }
+    }
+  ],
+  "draft": {
+    "name": "Induction Pan 24 cm", "brand": "Hawk", "modelNumber": "HK-24", "group": "kitchen",
+    "facts": [{ "key": "base_diameter_mm", "value": 180, "unit": "mm", "trust": "estimated", "source": "ai" }]
+  },
+  "pricePaise": null,
+  "scannedAt": "2026-12-27T10:20:00Z"
+}
+```
+
+| `status` | Means | The app then |
+| --- | --- | --- |
+| `confirmed` | A shop's tag or an exact barcode, in `product` | Opens the product |
+| `needs_choice` | Up to five `candidates` that may be right | Asks the person to choose |
+| `no_match` | Nothing found. This is not an error | Offers a photo, or typing it in |
+| `matching` | Still working | Asks `GET /scans/{id}` again |
+
+Everything in `draft` was read by AI, so the app shows "please check". It is missing when there is no model or it saw nothing.
+
+`POST /scans/{id}/confirm` takes `{ "variantId": "..." }` from the candidates, or `{ "item": { ... } }` for a new one. `POST /products` takes the same item and adds a `manual` scan to the history:
+
+```json
+{
+  "name": "Old tin trunk",
+  "group": "furniture",
+  "photos": [{ "mediaId": "0193f0c2-1111-7000-8000-000000000001", "view": "front" }],
+  "facts": [{ "key": "width_mm", "value": 900, "source": "user_tape" }],
+  "pricePaise": 150000
+}
+```
+
+Only `name` and `group` are needed. A fact's `source` is `user_tape`, `user_typed`, `phone_scan` or `ai`, its `key` is a [standard name](05-Database-Design.md#12-standard-fact-names), and its trust label follows from the source: nobody can send one. In `PATCH /products/{id}/facts`, a `null` value takes the fact away.
+
+### 5.3 Start a preview
 
 `POST /previews`
 
@@ -366,7 +427,7 @@ Accepts JPEG, PNG, WebP and HEIC up to 15 MB. The app sends the file straight to
 
 An `occasion` preview waits as `queued` until every invited adult has answered.
 
-### 5.3 Read a preview
+### 5.4 Read a preview
 
 `GET /previews/{id}`
 
@@ -395,7 +456,7 @@ An `occasion` preview waits as `queued` until every invited adult has answered.
 
 A declined preview returns `"status": "declined"`, a `declineReason` and `"creditReturned": true`.
 
-### 5.4 Run a check
+### 5.5 Run a check
 
 `POST /checks`
 
@@ -423,7 +484,7 @@ A declined preview returns `"status": "declined"`, a `declineReason` and `"credi
 }
 ```
 
-### 5.5 Vote
+### 5.6 Vote
 
 `POST /vote/{token}`
 

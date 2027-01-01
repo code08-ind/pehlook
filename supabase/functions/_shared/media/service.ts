@@ -1,9 +1,10 @@
 import { ProblemError } from '../http.ts';
+import { countTurn } from '../identity/repository.ts';
 import { clean } from './clean.ts';
 import { deleteFile, readFile, saveFile, uploadLink, viewLink } from './files.ts';
 import {
-  countUpload,
   findPhoto,
+  findReady,
   finishUpload,
   markDeleted,
   rejectUpload,
@@ -44,8 +45,7 @@ async function shown(row: Row): Promise<Photo> {
 }
 
 export async function askUpload(userId: string, key: string, photo: NewPhoto) {
-  const wait = await countUpload(userId, UPLOADS_AN_HOUR);
-  if (wait > 0) throw new ProblemError('TOO_MANY_REQUESTS', wait);
+  await countTurn(`upload:${userId}`, UPLOADS_AN_HOUR, '1 hour');
   const { id, status } = await theirs(userId, await startUpload(userId, key, photo));
   // A new link for a photo that has arrived would only leave a file behind.
   if (status !== 'pending') throw new ProblemError('WRONG_STATE');
@@ -91,6 +91,28 @@ export async function completeUpload(userId: string, id: string): Promise<Photo>
 
 export async function readPhoto(userId: string, id: string): Promise<Photo> {
   return shown(await theirs(userId, id));
+}
+
+/** A person's own ready photo, for a step that reads what is on it. */
+export async function openPhoto(userId: string, id: string, kind: string) {
+  const row = await theirs(userId, id);
+  if (row.kind !== kind) throw new ProblemError('NOT_FOUND');
+  if (row.status !== 'ready') throw new ProblemError('WRONG_STATE');
+  const bytes = await readFile(row.storage_key, MAX_BYTES);
+  if (!bytes) throw new ProblemError('NOT_FOUND');
+  return { bytes, mimeType: row.mime_type };
+}
+
+/** View links by ID. The caller has checked that the person may see what the photos belong to. */
+export async function photoLinks(ids: string[]) {
+  const rows = ids.length ? await findReady(ids) : [];
+  return new Map(
+    await Promise.all(
+      rows
+        .filter((row) => !isOver(row))
+        .map(async (row) => [row.id, await viewLink(row.storage_key, VIEW_SECONDS)] as const),
+    ),
+  );
 }
 
 /** Asking again is fine, and tries again to delete files that could not be deleted before. */

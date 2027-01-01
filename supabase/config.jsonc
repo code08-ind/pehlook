@@ -81,6 +81,8 @@
       // The same keys on every local Supabase, so they are no secret. Hosted projects have their own.
       "R2_ACCESS_KEY_ID": "625729a08b95bf1b7ff351a663f3a23c",
       "R2_SECRET_ACCESS_KEY": "850181e4652dd023b7a98c58ae0d2d34bd487ee0cc3254aed6eda37307425907",
+      // Recorded answers in place of a paid model. Never outside this computer.
+      "VISION_READER": "recorded",
       "R2_PHOTOS_BUCKET": "photos",
       // By way of this computer, because the storage checks the port 58321 as part of the signature.
       "R2_ENDPOINT": "http://host.docker.internal:58321/storage/v1/s3",
@@ -94,5 +96,8 @@
     "health": { "verify_jwt": false },
     "me": { "verify_jwt": false },
     "media": { "verify_jwt": false },
+    "scans": { "verify_jwt": false },
+    "products": { "verify_jwt": false },
+    "tags": { "verify_jwt": false },
   },
 }

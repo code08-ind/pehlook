@@ -7,6 +7,7 @@ export interface Row {
   kind: string;
   status: 'pending' | 'ready' | 'rejected' | 'deleted';
   storage_key: string;
+  mime_type: string;
   width_px: number | null;
   height_px: number | null;
   expires_at: string | null;
@@ -15,7 +16,7 @@ export interface Row {
 export async function findPhoto(userId: string, id: string): Promise<Row | null> {
   const { data } = await db()
     .from('media_assets')
-    .select('id, kind, status, storage_key, width_px, height_px, expires_at')
+    .select('id, kind, status, storage_key, mime_type, width_px, height_px, expires_at')
     .eq('owner_user_id', userId)
     .eq('id', id)
     .maybeSingle<Row>()
@@ -83,9 +84,14 @@ export async function markDeleted(userId: string, id: string): Promise<string | 
   return data?.storage_key ?? null;
 }
 
-export async function countUpload(userId: string, limit: number): Promise<number> {
+/** Ready photos by ID, whoever owns them. */
+export async function findReady(ids: string[]): Promise<Row[]> {
   const { data } = await db()
-    .rpc('take_turn', { p_key: `upload:${userId}`, p_limit: limit, p_window: '1 hour' })
+    .from('media_assets')
+    .select('id, kind, status, storage_key, mime_type, width_px, height_px, expires_at')
+    .in('id', ids)
+    .eq('status', 'ready')
+    .returns<Row[]>()
     .throwOnError();
   return data;
 }
